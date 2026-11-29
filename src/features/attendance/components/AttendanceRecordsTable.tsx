@@ -15,6 +15,27 @@ function formatTime(value?: string, timeZone = "Asia/Dhaka"): string {
   }).format(new Date(value));
 }
 
+function formatDuration(start?: string, end?: string): string {
+  if (!start) return "—";
+
+  const startTime = new Date(start).getTime();
+  const endTime = end ? new Date(end).getTime() : Date.now();
+
+  if (!Number.isFinite(startTime) || !Number.isFinite(endTime)) {
+    return "—";
+  }
+
+  const totalSeconds = Math.max(0, Math.floor((endTime - startTime) / 1000));
+
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+
+  if (hours > 0) return `${hours}h ${minutes}m`;
+  if (minutes > 0) return `${minutes}m`;
+
+  return `${totalSeconds}s`;
+}
+
 function TypeBadge({
   label,
   variant,
@@ -56,7 +77,7 @@ function CheckInInfo({ record }: { record: AdminAttendanceRecord }) {
       />
 
       {record.checkInReason && (
-        <p className="whitespace-normal text-xs leading-relaxed text-[#F40026]">
+        <p className="max-w-full whitespace-normal break-words text-xs leading-relaxed text-[#F40026]">
           Reason: {record.checkInReason}
         </p>
       )}
@@ -76,7 +97,7 @@ function CheckOutInfo({ record }: { record: AdminAttendanceRecord }) {
       <TypeBadge label="Early checkout" variant="danger" />
 
       {record.checkOutNote && (
-        <p className="whitespace-normal text-xs leading-relaxed text-[#F40026]">
+        <p className="max-w-full whitespace-normal break-words text-xs leading-relaxed text-[#F40026]">
           Reason: {record.checkOutNote}
         </p>
       )}
@@ -86,12 +107,38 @@ function CheckOutInfo({ record }: { record: AdminAttendanceRecord }) {
   );
 }
 
+function TimeInOffice({ record }: { record: AdminAttendanceRecord }) {
+  if (!record.checkInAt || record.status === "absent") {
+    return <span className="text-sm text-slate-400">—</span>;
+  }
+
+  return (
+    <div className="space-y-1.5">
+      <p className="font-semibold tabular-nums text-[#030708]">
+        {formatDuration(record.checkInAt, record.checkOutAt)}
+      </p>
+
+      {!record.checkOutAt && (
+        <TypeBadge label="In progress" variant="warning" />
+      )}
+    </div>
+  );
+}
+
 export function AttendanceRecordsTable({
   records,
 }: AttendanceRecordsTableProps) {
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[850px] text-left text-sm">
+      <table className="w-full min-w-[1050px] table-fixed text-left text-sm">
+        <colgroup>
+          <col className="w-[18%]" />
+          <col className="w-[27%]" />
+          <col className="w-[27%]" />
+          <col className="w-[14%]" />
+          <col className="w-[14%]" />
+        </colgroup>
+
         <thead className="bg-slate-50/80">
           <tr className="border-b border-slate-100">
             <th className="px-5 py-3.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 sm:px-6">
@@ -104,6 +151,10 @@ export function AttendanceRecordsTable({
 
             <th className="px-4 py-3.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">
               Check-out
+            </th>
+
+            <th className="px-4 py-3.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              Time in Office
             </th>
 
             <th className="px-4 py-3.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">
@@ -124,21 +175,21 @@ export function AttendanceRecordsTable({
                 {/* Employee */}
                 <td className="px-5 py-4 sm:px-6">
                   {employee ? (
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-bold uppercase text-slate-600">
+                    <div className="flex items-center gap-2">
+                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-bold uppercase text-slate-600">
                         {employee.fullName.charAt(0)}
                       </div>
 
                       <div className="min-w-0">
-                        <p className="font-semibold text-[#030708]">
-                          {employee.fullName}
+                        <p className="truncate font-semibold text-[#030708]">
+                          {employee.fullName.trim().split(/\s+/)[0]}
                         </p>
 
-                        <p className="mt-1 text-xs text-slate-500">
+                        <p className="mt-1 truncate text-xs text-slate-500">
                           {employee.employeeCode}
                         </p>
 
-                        <p className="mt-0.5 text-xs text-slate-400">
+                        <p className="mt-0.5 truncate text-xs text-slate-400">
                           {employee.phoneNumber}
                         </p>
                       </div>
@@ -172,6 +223,11 @@ export function AttendanceRecordsTable({
                   </div>
                 </td>
 
+                {/* Time in Office */}
+                <td className="px-4 py-4 align-top">
+                  <TimeInOffice record={record} />
+                </td>
+
                 {/* Review */}
                 <td className="px-4 py-4 align-top">
                   {record.needsReview ? (
@@ -179,7 +235,7 @@ export function AttendanceRecordsTable({
                       <TypeBadge label="Needs review" variant="danger" />
 
                       {record.reviewReason && (
-                        <p className="whitespace-normal text-xs leading-relaxed text-slate-600">
+                        <p className="whitespace-normal break-words text-xs leading-relaxed text-slate-600">
                           {record.reviewReason}
                         </p>
                       )}
