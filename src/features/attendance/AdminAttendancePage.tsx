@@ -42,7 +42,7 @@ export default function AdminAttendancePage() {
       page,
     });
 
-  const records = data?.records ?? [];
+  const records = [...(data?.records ?? [])].reverse();
   const pagination = data?.pagination;
 
   function updateDate(value: string) {
