@@ -41,13 +41,13 @@ export default function LocationPickerMap({
   );
 
   return (
-    <div className="space-y-3">
-      <div className="overflow-hidden rounded-xl border">
+    <div className="w-full">
+      <div className="relative aspect-square w-full overflow-hidden rounded-xl border">
         <MapContainer
           center={[position.latitude, position.longitude]}
           zoom={18}
           scrollWheelZoom
-          style={{ height: "350px", width: "100%" }}
+          style={{ height: "100%", width: "100%" }}
         >
           <TileLayer
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
@@ -64,7 +64,6 @@ export default function LocationPickerMap({
             }}
           />
 
-          {/* Employee's fixed GPS location marker */}
           <Marker
             position={[position.latitude, position.longitude]}
             icon={employeeIcon}
