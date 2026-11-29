@@ -1,6 +1,8 @@
 export interface Coordinates {
   latitude: number;
   longitude: number;
+  accuracy: number;
+  timestamp: number;
 }
 
 export function getCurrentLocation(): Promise<Coordinates> {
@@ -12,34 +14,35 @@ export function getCurrentLocation(): Promise<Coordinates> {
 
     navigator.geolocation.getCurrentPosition(
       (position) => {
-        console.log("Browser GPS:", {
-          latitude: position.coords.latitude,
-          longitude: position.coords.longitude,
-          accuracy: position.coords.accuracy,
-          timestamp: new Date(position.timestamp).toLocaleString(),
-        });
-
         resolve({
           latitude: position.coords.latitude,
           longitude: position.coords.longitude,
+          accuracy: position.coords.accuracy,
+          timestamp: position.timestamp,
         });
       },
       (error) => {
         if (error.code === error.PERMISSION_DENIED) {
           reject(
             new Error(
-              "Location permission denied. Please allow location access in your browser settings.",
+              "Location permission is blocked. Enable location access for this website in your browser settings, then try again.",
             ),
           );
         } else if (error.code === error.TIMEOUT) {
-          reject(new Error("Could not get your location. Please try again."));
+          reject(
+            new Error(
+              "Your location is taking too long to detect. Please try again.",
+            ),
+          );
         } else {
-          reject(new Error("Unable to access your current location."));
+          reject(
+            new Error("Unable to detect your location. Please try again."),
+          );
         }
       },
       {
         enableHighAccuracy: true,
-        timeout: 15000,
+        timeout: 20000,
         maximumAge: 0,
       },
     );

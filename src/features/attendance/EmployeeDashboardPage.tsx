@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { FiAlertCircle, FiCalendar } from "react-icons/fi";
 
 import { useAuth } from "../auth/useAuth";
@@ -19,22 +19,122 @@ const OFFICE_LOCATION = {
 
 const OFFICE_RADIUS_METERS = 50;
 
-type LocationAction = "check-in" | "check-out" | null;
+// type LocationAction = "check-in" | "check-out";
+
+type LocationStatus =
+  | "idle"
+  | "detecting"
+  | "inside"
+  | "outside"
+  | "uncertain"
+  | "error";
+
+// const CHECK_IN_REASONS = [
+//   { value: "Sick issues", label: "Sick issues" },
+//   { value: "Traffic", label: "Traffic" },
+//   { value: "Personal emergency", label: "Personal emergency" },
+//   { value: "Family emergency", label: "Family emergency" },
+//   { value: "Medical emergency", label: "Medical emergency" },
+//   { value: "Others", label: "Others" },
+// ];
+
+// const CHECK_OUT_REASONS = [
+//   { value: "Project deadline", label: "Project deadline" },
+//   { value: "Urgent task assigned", label: "Urgent task assigned" },
+//   {
+//     value: "Client meeting / communication",
+//     label: "Client meeting / communication",
+//   },
+//   { value: "Additional workload", label: "Additional workload" },
+//   { value: "Team collaboration", label: "Team collaboration" },
+//   { value: "Personal work", label: "Personal work" },
+//   { value: "Others", label: "Others" },
+// ];
+
+function getDistanceMeters(
+  first: Coordinates,
+  second: { latitude: number; longitude: number },
+) {
+  const earthRadius = 6371000;
+
+  const toRadians = (degrees: number) => (degrees * Math.PI) / 180;
+
+  const latitudeDifference = toRadians(second.latitude - first.latitude);
+
+  const longitudeDifference = toRadians(second.longitude - first.longitude);
+
+  const firstLatitude = toRadians(first.latitude);
+  const secondLatitude = toRadians(second.latitude);
+
+  const a =
+    Math.sin(latitudeDifference / 2) ** 2 +
+    Math.cos(firstLatitude) *
+      Math.cos(secondLatitude) *
+      Math.sin(longitudeDifference / 2) ** 2;
+
+  return earthRadius * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function getLocationStatus(
+  location: Coordinates,
+): "inside" | "outside" | "uncertain" {
+  const distance = getDistanceMeters(location, OFFICE_LOCATION);
+  const accuracy = Math.max(0, location.accuracy);
+
+  // Definitely inside when the full accuracy range is within the office radius.
+  if (distance + accuracy <= OFFICE_RADIUS_METERS) {
+    return "inside";
+  }
+
+  // Definitely outside when even the closest possible point is beyond the radius.
+  if (distance - accuracy > OFFICE_RADIUS_METERS) {
+    return "outside";
+  }
+
+  return "uncertain";
+}
+
+function getDhakaMinutes() {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Dhaka",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(new Date());
+
+  const hour = Number(parts.find((part) => part.type === "hour")?.value ?? 0);
+  const minute = Number(
+    parts.find((part) => part.type === "minute")?.value ?? 0,
+  );
+
+  return hour * 60 + minute;
+}
 
 export default function EmployeeDashboardPage() {
   const { employee } = useAuth();
 
   const [checkInReason, setCheckInReason] = useState("");
+  const [checkInOtherDetails, setCheckInOtherDetails] = useState("");
+
   const [checkOutNote, setCheckOutNote] = useState("");
+  const [checkOutOtherDetails, setCheckOutOtherDetails] = useState("");
+
   const [showCheckInReason, setShowCheckInReason] = useState(false);
   const [showCheckOutNote, setShowCheckOutNote] = useState(false);
+
   const [actionError, setActionError] = useState("");
 
   const [currentLocation, setCurrentLocation] = useState<Coordinates | null>(
     null,
   );
-  const [locationAction, setLocationAction] = useState<LocationAction>(null);
+
+  const [locationStatus, setLocationStatus] = useState<LocationStatus>("idle");
+
+  const [locationError, setLocationError] = useState("");
+
   const [isDetectingLocation, setIsDetectingLocation] = useState(false);
+
+  const initialDetectionStarted = useRef(false);
 
   const {
     data: todayData,
@@ -42,8 +142,51 @@ export default function EmployeeDashboardPage() {
     isError,
     error,
     refetch,
-    // isFetching,
   } = useTodayAttendance();
+
+  const attendance = todayData?.attendance ?? null;
+  const timeZone = todayData?.timeZone ?? "Asia/Dhaka";
+
+  const hasCheckedIn = Boolean(attendance?.checkInAt);
+  const hasCheckedOut = Boolean(attendance?.checkOutAt);
+
+  const isLateCheckIn = getDhakaMinutes() > 10 * 60;
+  const requiresCheckoutNote = getDhakaMinutes() >= 19 * 60;
+
+  const detectLocation = useCallback(async () => {
+    try {
+      setActionError("");
+      setLocationError("");
+      setLocationStatus("detecting");
+      setIsDetectingLocation(true);
+
+      const location = await getCurrentLocation();
+
+      setCurrentLocation(location);
+      setLocationStatus(getLocationStatus(location));
+    } catch (error) {
+      setCurrentLocation(null);
+      setLocationStatus("error");
+      setLocationError(
+        error instanceof Error
+          ? error.message
+          : "Unable to detect your location.",
+      );
+    } finally {
+      setIsDetectingLocation(false);
+    }
+  }, []);
+
+  // Automatically request location once today's attendance has loaded.
+  // If the employee has already checked in, this initial detection is for checkout.
+  useEffect(() => {
+    if (isLoading || isError || !todayData || initialDetectionStarted.current) {
+      return;
+    }
+
+    initialDetectionStarted.current = true;
+    void detectLocation();
+  }, [isLoading, isError, todayData, detectLocation]);
 
   const { checkInMutation, checkOutMutation, isSubmitting } =
     useAttendanceActions({
@@ -59,33 +202,64 @@ export default function EmployeeDashboardPage() {
 
       onCheckInSuccess: () => {
         setCheckInReason("");
+        setCheckInOtherDetails("");
         setShowCheckInReason(false);
         setCurrentLocation(null);
-        setLocationAction(null);
+        setLocationStatus("idle");
       },
 
       onCheckOutSuccess: () => {
         setCheckOutNote("");
+        setCheckOutOtherDetails("");
         setShowCheckOutNote(false);
         setCurrentLocation(null);
-        setLocationAction(null);
+        setLocationStatus("idle");
       },
     });
 
-  async function detectLocation(action: Exclude<LocationAction, null>) {
+  async function verifyFreshLocation(): Promise<Coordinates | null> {
     try {
       setActionError("");
+      setLocationError("");
+      setLocationStatus("detecting");
       setIsDetectingLocation(true);
 
+      // Always request a fresh reading before submitting attendance.
       const location = await getCurrentLocation();
 
       setCurrentLocation(location);
-      setLocationAction(action);
+
+      const status = getLocationStatus(location);
+      setLocationStatus(status);
+
+      if (status === "outside") {
+        setActionError(
+          "Sorry, you are outside the office location. You must be within the 50-metre office area.",
+        );
+        return null;
+      }
+
+      if (status === "uncertain") {
+        setActionError(
+          "Your GPS accuracy is not sufficient to verify your office location. Please move to an open area and try again.",
+        );
+        return null;
+      }
+
+      return location;
     } catch (error) {
-      setLocationAction(null);
-      setActionError(
-        error instanceof Error ? error.message : "Unable to get your location.",
-      );
+      setCurrentLocation(null);
+      setLocationStatus("error");
+
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Unable to detect your location.";
+
+      setLocationError(message);
+      setActionError(message);
+
+      return null;
     } finally {
       setIsDetectingLocation(false);
     }
@@ -94,42 +268,76 @@ export default function EmployeeDashboardPage() {
   async function handleCheckIn() {
     setActionError("");
 
-    if (showCheckInReason && !checkInReason.trim()) {
-      setActionError("Please enter your late check-in reason.");
+    const needsReason = isLateCheckIn || showCheckInReason;
+
+    if (needsReason && !checkInReason) {
+      setShowCheckInReason(true);
+      setActionError("Please select a reason for your late check-in.");
       return;
     }
 
-    if (locationAction !== "check-in" || !currentLocation) {
-      await detectLocation("check-in");
+    if (
+      needsReason &&
+      checkInReason === "Others" &&
+      !checkInOtherDetails.trim()
+    ) {
+      setActionError("Please provide details for your reason.");
       return;
     }
+
+    const location = await verifyFreshLocation();
+
+    if (!location) return;
+
+    const reason =
+      checkInReason === "Others"
+        ? `Others: ${checkInOtherDetails.trim()}`
+        : checkInReason;
 
     checkInMutation.mutate({
-      location: currentLocation,
-      ...(checkInReason.trim() && {
-        reason: checkInReason.trim(),
-      }),
+      location: {
+        latitude: location.latitude,
+        longitude: location.longitude,
+      },
+      ...(needsReason && reason ? { reason } : {}),
     });
   }
 
   async function handleCheckOut() {
     setActionError("");
 
-    if (showCheckOutNote && !checkOutNote.trim()) {
-      setActionError("Please enter your checkout note.");
+    const needsNote = requiresCheckoutNote || showCheckOutNote;
+
+    if (needsNote && !checkOutNote) {
+      setShowCheckOutNote(true);
+      setActionError("Please select a reason for your checkout.");
       return;
     }
 
-    if (locationAction !== "check-out" || !currentLocation) {
-      await detectLocation("check-out");
+    if (
+      needsNote &&
+      checkOutNote === "Others" &&
+      !checkOutOtherDetails.trim()
+    ) {
+      setActionError("Please provide details for your reason.");
       return;
     }
+
+    const location = await verifyFreshLocation();
+
+    if (!location) return;
+
+    const note =
+      checkOutNote === "Others"
+        ? `Others: ${checkOutOtherDetails.trim()}`
+        : checkOutNote;
 
     checkOutMutation.mutate({
-      location: currentLocation,
-      ...(checkOutNote.trim() && {
-        note: checkOutNote.trim(),
-      }),
+      location: {
+        latitude: location.latitude,
+        longitude: location.longitude,
+      },
+      ...(needsNote && note ? { note } : {}),
     });
   }
 
@@ -166,7 +374,7 @@ export default function EmployeeDashboardPage() {
 
           <button
             onClick={() => refetch()}
-            className="mt-6 inline-flex items-center justify-center rounded-xl bg-[#F40026] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#D90022] focus:outline-none focus:ring-2 focus:ring-[#F40026]/30 focus:ring-offset-2"
+            className="mt-6 inline-flex items-center justify-center rounded-xl bg-[#F40026] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#D90022]"
           >
             Try again
           </button>
@@ -175,25 +383,11 @@ export default function EmployeeDashboardPage() {
     );
   }
 
-  const attendance = todayData.attendance ?? null;
-  const timeZone = todayData.timeZone ?? "Asia/Dhaka";
-
-  const hasCheckedIn = Boolean(attendance?.checkInAt);
-  const hasCheckedOut = Boolean(attendance?.checkOutAt);
-
   return (
     <main className="min-h-full w-full bg-white text-[#030708]">
       <div className="w-full">
-        {/* Page header */}
         <header className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-5">
           <div>
-            {/* <div className="mb-2 flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-[#F40026]" />
-              <p className="text-xs font-bold uppercase tracking-[0.14em] text-slate-500">
-                Employee Portal
-              </p>
-            </div> */}
-
             <h1 className="text-2xl font-bold tracking-tight text-[#030708] sm:text-3xl">
               Welcome,{" "}
               {employee?.fullName?.trim().split(/\s+/)[0] ?? "Employee"}
@@ -203,23 +397,9 @@ export default function EmployeeDashboardPage() {
               Manage your attendance and check your daily activity.
             </p>
           </div>
-
-          {/* <button
-            type="button"
-            onClick={() => refetch()}
-            disabled={isFetching}
-            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-[#030708] transition hover:border-[#F40026] hover:text-[#F40026] disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <FiRefreshCw
-              className={isFetching ? "animate-spin text-[#F40026]" : ""}
-            />
-            Refresh
-          </button> */}
         </header>
 
-        {/* Dashboard columns */}
         <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2 xl:gap-6">
-          {/* Attendance actions: first on mobile, right on desktop */}
           <section className="order-1 min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6 lg:order-2">
             <div className="flex items-center gap-2 pb-5 text-sm font-semibold text-[#030708]">
               <FiCalendar className="text-[#F40026]" />
@@ -233,24 +413,28 @@ export default function EmployeeDashboardPage() {
               isCheckingIn={checkInMutation.isPending}
               isCheckingOut={checkOutMutation.isPending}
               isDetectingLocation={isDetectingLocation}
-              locationAction={locationAction}
+              locationStatus={locationStatus}
+              locationError={locationError}
               currentLocation={currentLocation}
               officeLocation={OFFICE_LOCATION}
               officeRadiusMeters={OFFICE_RADIUS_METERS}
-              onPositionChange={setCurrentLocation}
-              showCheckInReason={showCheckInReason}
-              showCheckOutNote={showCheckOutNote}
+              onRetryLocation={detectLocation}
+              showCheckInReason={showCheckInReason || isLateCheckIn}
+              showCheckOutNote={showCheckOutNote || requiresCheckoutNote}
               checkInReason={checkInReason}
+              checkInOtherDetails={checkInOtherDetails}
               checkOutNote={checkOutNote}
+              checkOutOtherDetails={checkOutOtherDetails}
               actionError={actionError}
               onCheckInReasonChange={setCheckInReason}
+              onCheckInOtherDetailsChange={setCheckInOtherDetails}
               onCheckOutNoteChange={setCheckOutNote}
+              onCheckOutOtherDetailsChange={setCheckOutOtherDetails}
               onCheckIn={handleCheckIn}
               onCheckOut={handleCheckOut}
             />
           </section>
 
-          {/* Today's timing: second on mobile, left on desktop */}
           <section className="order-2 min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6 lg:order-1">
             <AttendanceSummary
               attendance={attendance}

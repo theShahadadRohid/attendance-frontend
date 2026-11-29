@@ -5,12 +5,20 @@ import {
   FiLogOut,
   FiMapPin,
   FiNavigation,
+  FiRefreshCw,
+  FiShield,
 } from "react-icons/fi";
 
 import LocationPickerMap from "../LocationPickerMap";
 import type { Coordinates } from "../utils/geolocation";
 
-type LocationAction = "check-in" | "check-out" | null;
+type LocationStatus =
+  | "idle"
+  | "detecting"
+  | "inside"
+  | "outside"
+  | "uncertain"
+  | "error";
 
 interface AttendanceActionsProps {
   hasCheckedIn: boolean;
@@ -19,21 +27,57 @@ interface AttendanceActionsProps {
   isCheckingIn: boolean;
   isCheckingOut: boolean;
   isDetectingLocation: boolean;
-  locationAction: LocationAction;
+
+  locationStatus: LocationStatus;
+  locationError: string;
   currentLocation: Coordinates | null;
-  officeLocation: Coordinates;
+
+  officeLocation: {
+    latitude: number;
+    longitude: number;
+  };
+
   officeRadiusMeters: number;
-  onPositionChange: (position: Coordinates) => void;
+
+  onRetryLocation: () => void;
+
   showCheckInReason: boolean;
   showCheckOutNote: boolean;
+
   checkInReason: string;
+  checkInOtherDetails: string;
   checkOutNote: string;
+  checkOutOtherDetails: string;
+
   actionError: string;
+
   onCheckInReasonChange: (value: string) => void;
+  onCheckInOtherDetailsChange: (value: string) => void;
   onCheckOutNoteChange: (value: string) => void;
+  onCheckOutOtherDetailsChange: (value: string) => void;
+
   onCheckIn: () => void;
   onCheckOut: () => void;
 }
+
+const CHECK_IN_REASONS = [
+  "Sick issues",
+  "Traffic",
+  "Personal emergency",
+  "Family emergency",
+  "Medical emergency",
+  "Others",
+];
+
+const CHECK_OUT_REASONS = [
+  "Project deadline",
+  "Urgent task assigned",
+  "Client meeting / communication",
+  "Additional workload",
+  "Team collaboration",
+  "Personal work",
+  "Others",
+];
 
 export function AttendanceActions({
   hasCheckedIn,
@@ -42,205 +86,315 @@ export function AttendanceActions({
   isCheckingIn,
   isCheckingOut,
   isDetectingLocation,
-  locationAction,
+  locationStatus,
+  locationError,
   currentLocation,
   officeLocation,
   officeRadiusMeters,
-  // onPositionChange,
+  onRetryLocation,
   showCheckInReason,
   showCheckOutNote,
   checkInReason,
+  checkInOtherDetails,
   checkOutNote,
+  checkOutOtherDetails,
   actionError,
   onCheckInReasonChange,
+  onCheckInOtherDetailsChange,
   onCheckOutNoteChange,
+  onCheckOutOtherDetailsChange,
   onCheckIn,
   onCheckOut,
 }: AttendanceActionsProps) {
+  const isInsideOffice = locationStatus === "inside";
+  const isOutsideOffice = locationStatus === "outside";
+  const isLocationUncertain = locationStatus === "uncertain";
+  const isLocationError = locationStatus === "error";
+  const isLocationDetecting =
+    locationStatus === "detecting" || isDetectingLocation;
+
+  const canSubmitAttendance = isInsideOffice && !isLocationDetecting;
+
+  const selectClassName =
+    "w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-[#030708] outline-none transition focus:border-[#F40026] focus:ring-2 focus:ring-[#F40026]/10";
+
   const textareaClassName =
-    "w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-[#030708] outline-none transition placeholder:text-slate-400 focus:border-[#030708] focus:ring-2 focus:ring-[#030708]/10";
-
-  const checkInReasonClassName =
-    "w-full rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-[#030708] outline-none transition placeholder:text-red-400 focus:border-[#F40026] focus:ring-2 focus:ring-[#F40026]/20";
-
-  const checkInLocationReady = locationAction === "check-in" && currentLocation;
-  const checkOutLocationReady =
-    locationAction === "check-out" && currentLocation;
-
-  const isCheckInLoading = isDetectingLocation && !hasCheckedIn;
-  const isCheckOutLoading = isDetectingLocation && hasCheckedIn;
+    "mt-3 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-[#030708] outline-none transition placeholder:text-slate-400 focus:border-[#F40026] focus:ring-2 focus:ring-[#F40026]/10";
 
   return (
-    <>
-      <div className="space-y-5">
-        {/* Action error */}
-        {actionError && (
-          <div className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-            <FiAlertCircle className="mt-0.5 shrink-0 text-base" />
-            <p>{actionError}</p>
+    <div className="space-y-5">
+      {/* Location status */}
+      {!hasCheckedOut && (
+        <div className="rounded-2xl border border-slate-200 bg-[#F9FBFC] p-4 sm:p-5">
+          <div className="flex items-start gap-3">
+            <div
+              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
+                isInsideOffice
+                  ? "bg-emerald-100 text-emerald-700"
+                  : isOutsideOffice
+                    ? "bg-red-100 text-red-600"
+                    : "bg-slate-100 text-slate-500"
+              }`}
+            >
+              {isLocationDetecting ? (
+                <FiNavigation className="animate-pulse text-xl" />
+              ) : isInsideOffice ? (
+                <FiCheckCircle className="text-xl" />
+              ) : isOutsideOffice || isLocationError ? (
+                <FiAlertCircle className="text-xl" />
+              ) : (
+                <FiMapPin className="text-xl" />
+              )}
+            </div>
+
+            <div className="min-w-0 flex-1">
+              <h3 className="text-sm font-bold text-[#030708]">
+                {isLocationDetecting
+                  ? "Detecting your location..."
+                  : isInsideOffice
+                    ? "You are at the office"
+                    : isOutsideOffice
+                      ? "You are outside the office"
+                      : isLocationUncertain
+                        ? "Location accuracy is insufficient"
+                        : isLocationError
+                          ? "Location access required"
+                          : "Checking your location"}
+              </h3>
+
+              <p className="mt-1 text-xs leading-5 text-slate-500">
+                {isLocationDetecting
+                  ? "Please wait while we verify your current GPS location."
+                  : isInsideOffice
+                    ? "Your location is within the permitted 50-metre office area."
+                    : isOutsideOffice
+                      ? "Sorry, you are not within the permitted office area. Check-in and check-out are unavailable."
+                      : isLocationUncertain
+                        ? "We cannot confidently verify your distance from the office. Move to an open area and try again."
+                        : isLocationError
+                          ? locationError ||
+                            "Please enable location access in your browser settings to use attendance."
+                          : "Your current location is required for attendance."}
+              </p>
+
+              {(isLocationError ||
+                isLocationUncertain ||
+                locationStatus === "idle") && (
+                <button
+                  type="button"
+                  onClick={onRetryLocation}
+                  disabled={isLocationDetecting}
+                  className="mt-3 inline-flex items-center gap-2 text-xs font-bold text-[#F40026] transition hover:text-red-700 disabled:opacity-50"
+                >
+                  <FiRefreshCw />
+                  Enable location / Retry
+                </button>
+              )}
+            </div>
           </div>
-        )}
 
-        {/* Check-in */}
-        {!hasCheckedIn && (
-          <div>
-            {showCheckInReason && (
-              <div className="mb-5 rounded-xl border border-red-200 bg-red-50/70 p-4">
-                <div className="mb-3 flex items-start gap-2">
-                  <FiAlertCircle className="mt-0.5 shrink-0 text-lg text-[#F40026]" />
+          {isInsideOffice && (
+            <div className="mt-4 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-xs font-medium text-emerald-800">
+              <FiShield className="shrink-0" />
+              Office location verified
+            </div>
+          )}
 
-                  <div>
-                    <label className="block text-sm font-bold text-[#F40026]">
-                      Reason for late check-in
-                    </label>
+          {currentLocation && locationStatus !== "error" && (
+            <div className="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-white">
+              <LocationPickerMap
+                position={currentLocation}
+                officeLocation={officeLocation}
+                radiusMeters={officeRadiusMeters}
+              />
+            </div>
+          )}
 
-                    <p className="mt-1 text-xs leading-5 text-red-600">
-                      Please explain why you are checking in late.
-                    </p>
-                  </div>
-                </div>
+          {currentLocation && (
+            <p className="mt-2 text-xs text-slate-400">
+              GPS accuracy: approximately {Math.round(currentLocation.accuracy)}{" "}
+              metres
+            </p>
+          )}
+        </div>
+      )}
 
+      {/* Action errors */}
+      {actionError && (
+        <div className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+          <FiAlertCircle className="mt-0.5 shrink-0 text-base" />
+          <p>{actionError}</p>
+        </div>
+      )}
+
+      {/* Check-in */}
+      {!hasCheckedIn && (
+        <div className="space-y-4">
+          {showCheckInReason && (
+            <div className="rounded-xl border border-red-200 bg-red-50/60 p-4">
+              <div className="mb-3">
+                <label className="block text-sm font-bold text-[#030708]">
+                  Reason for late check-in
+                  <span className="ml-1 text-[#F40026]">*</span>
+                </label>
+
+                <p className="mt-1 text-xs leading-5 text-slate-500">
+                  Please select the reason for your late arrival.
+                </p>
+              </div>
+
+              <select
+                value={checkInReason}
+                onChange={(event) => onCheckInReasonChange(event.target.value)}
+                className={selectClassName}
+              >
+                <option value="">Select a reason</option>
+                {CHECK_IN_REASONS.map((reason) => (
+                  <option key={reason} value={reason}>
+                    {reason}
+                  </option>
+                ))}
+              </select>
+
+              {checkInReason === "Others" && (
                 <textarea
-                  value={checkInReason}
+                  value={checkInOtherDetails}
                   onChange={(event) =>
-                    onCheckInReasonChange(event.target.value)
+                    onCheckInOtherDetailsChange(event.target.value)
                   }
                   rows={3}
                   maxLength={500}
-                  placeholder="Explain why you are checking in late..."
-                  className={checkInReasonClassName}
-                />
-
-                <p className="mt-1.5 text-right text-xs font-medium text-red-500">
-                  {checkInReason.length}/500
-                </p>
-              </div>
-            )}
-
-            <button
-              type="button"
-              onClick={onCheckIn}
-              disabled={isSubmitting || isDetectingLocation}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#F40026] px-5 py-4 text-base font-bold text-white shadow-sm transition hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-[#F40026]/40 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {isCheckInLoading ? (
-                <FiNavigation className="animate-pulse text-lg" />
-              ) : (
-                <FiLogIn className="text-lg" />
-              )}
-
-              {isCheckInLoading
-                ? "Detecting location..."
-                : isCheckingIn
-                  ? "Checking in..."
-                  : checkInLocationReady
-                    ? "Confirm Check in"
-                    : "Check in"}
-            </button>
-
-            {checkInLocationReady && (
-              <div className="mt-4 space-y-3">
-                <div className="flex items-center gap-2 rounded-lg bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-700">
-                  <FiMapPin className="shrink-0 text-[#F40026]" />
-                  Location detected. Verify your position before checking in.
-                </div>
-
-                <div className="overflow-hidden rounded-xl border border-slate-200">
-                  <LocationPickerMap
-                    position={currentLocation}
-                    officeLocation={officeLocation}
-                    radiusMeters={officeRadiusMeters}
-                    // onPositionChange={onPositionChange}
-                  />
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Check-out */}
-        {hasCheckedIn && !hasCheckedOut && (
-          <div>
-            {showCheckOutNote && (
-              <div className="mb-4">
-                <label className="mb-2 block text-sm font-semibold text-[#030708]">
-                  Reason for late checkout
-                </label>
-
-                <textarea
-                  value={checkOutNote}
-                  onChange={(event) => onCheckOutNoteChange(event.target.value)}
-                  rows={3}
-                  maxLength={500}
-                  placeholder="Explain your late checkout..."
+                  placeholder="Please explain your reason..."
                   className={textareaClassName}
                 />
+              )}
+            </div>
+          )}
 
-                <p className="mt-1.5 text-right text-xs text-slate-400">
-                  {checkOutNote.length}/500
+          <button
+            type="button"
+            onClick={onCheckIn}
+            disabled={
+              isSubmitting || isLocationDetecting || !canSubmitAttendance
+            }
+            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#F40026] px-5 py-4 text-base font-bold text-white shadow-sm transition hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-[#F40026]/40 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {isCheckingIn || isLocationDetecting ? (
+              <FiNavigation className="animate-pulse text-lg" />
+            ) : (
+              <FiLogIn className="text-lg" />
+            )}
+
+            {isLocationDetecting
+              ? "Verifying location..."
+              : isCheckingIn
+                ? "Checking in..."
+                : "Check In"}
+          </button>
+
+          {!canSubmitAttendance && !isLocationDetecting && (
+            <p className="text-center text-xs text-slate-400">
+              Check-in will be available after your office location is verified.
+            </p>
+          )}
+        </div>
+      )}
+
+      {/* Check-out */}
+      {hasCheckedIn && !hasCheckedOut && (
+        <div className="space-y-4">
+          {showCheckOutNote && (
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+              <div className="mb-3">
+                <label className="block text-sm font-bold text-[#030708]">
+                  Reason for late checkout
+                  <span className="ml-1 text-[#F40026]">*</span>
+                </label>
+
+                <p className="mt-1 text-xs leading-5 text-slate-500">
+                  Please select why you need to stay beyond regular working
+                  hours.
                 </p>
               </div>
-            )}
 
-            <button
-              type="button"
-              onClick={onCheckOut}
-              disabled={isSubmitting || isDetectingLocation}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#030708] px-5 py-4 text-base font-bold text-white transition hover:bg-[#202526] focus:outline-none focus:ring-2 focus:ring-[#030708]/30 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {isCheckOutLoading ? (
-                <FiNavigation className="animate-pulse text-lg" />
-              ) : (
-                <FiLogOut className="text-lg" />
+              <select
+                value={checkOutNote}
+                onChange={(event) => onCheckOutNoteChange(event.target.value)}
+                className={selectClassName}
+              >
+                <option value="">Select a reason</option>
+                {CHECK_OUT_REASONS.map((reason) => (
+                  <option key={reason} value={reason}>
+                    {reason}
+                  </option>
+                ))}
+              </select>
+
+              {checkOutNote === "Others" && (
+                <textarea
+                  value={checkOutOtherDetails}
+                  onChange={(event) =>
+                    onCheckOutOtherDetailsChange(event.target.value)
+                  }
+                  rows={3}
+                  maxLength={500}
+                  placeholder="Please explain your reason..."
+                  className={textareaClassName}
+                />
               )}
+            </div>
+          )}
 
-              {isCheckOutLoading
-                ? "Detecting location..."
-                : isCheckingOut
-                  ? "Checking out..."
-                  : checkOutLocationReady
-                    ? "Confirm Check out"
-                    : "Check out"}
-            </button>
-
-            {checkOutLocationReady && (
-              <div className="mt-4 space-y-3">
-                <div className="flex items-center gap-2 rounded-xl bg-emerald-50 border border-emerald-600 px-3 py-3 text-sm font-medium text-emerald-700">
-                  <FiMapPin className="shrink-0 text-emerald-700" />
-                  Location detected. Verify your position before checking out.
-                </div>
-
-                <div className="overflow-hidden rounded-xl border border-slate-200">
-                  <LocationPickerMap
-                    position={currentLocation}
-                    officeLocation={officeLocation}
-                    radiusMeters={officeRadiusMeters}
-                    // onPositionChange={onPositionChange}
-                  />
-                </div>
-              </div>
+          <button
+            type="button"
+            onClick={onCheckOut}
+            disabled={
+              isSubmitting || isLocationDetecting || !canSubmitAttendance
+            }
+            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#030708] px-5 py-4 text-base font-bold text-white transition hover:bg-[#202526] focus:outline-none focus:ring-2 focus:ring-[#030708]/30 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {isCheckingOut || isLocationDetecting ? (
+              <FiNavigation className="animate-pulse text-lg" />
+            ) : (
+              <FiLogOut className="text-lg" />
             )}
-          </div>
-        )}
 
-        {/* Completed */}
-        {hasCheckedOut && (
-          <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm font-semibold text-[#030708]">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#030708] text-white">
-              <FiCheckCircle className="text-lg" />
-            </span>
+            {isLocationDetecting
+              ? "Verifying location..."
+              : isCheckingOut
+                ? "Checking out..."
+                : "Check Out"}
+          </button>
 
-            <span>Your attendance for today is complete.</span>
-          </div>
-        )}
-      </div>
+          {!canSubmitAttendance && !isLocationDetecting && (
+            <p className="text-center text-xs text-slate-400">
+              Check-out will be available after your office location is
+              verified.
+            </p>
+          )}
+        </div>
+      )}
 
-      {/* Location requirement */}
-      <div className="mt-6 flex items-start gap-3 border-t border-slate-100 pt-5 text-xs leading-5 text-slate-500">
+      {/* Completed */}
+      {hasCheckedOut && (
+        <div className="flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-semibold text-emerald-800">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-100">
+            <FiCheckCircle className="text-lg" />
+          </span>
+
+          <span>Your attendance for today is complete.</span>
+        </div>
+      )}
+
+      <div className="flex items-start gap-3 border-t border-slate-100 pt-5 text-xs leading-5 text-slate-500">
         <FiMapPin className="mt-1 shrink-0 text-[#F40026]" />
 
-        <p>Your browser location is required for check-in and check-out.</p>
+        <p>
+          Your current GPS location is checked when you submit attendance.
+          Attendance actions are available only within the permitted office
+          area.
+        </p>
       </div>
-    </>
+    </div>
   );
 }
