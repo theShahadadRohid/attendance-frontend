@@ -168,7 +168,7 @@ export function AttendanceActions({
                   : isInsideOffice
                     ? "Your location is within the permitted 50-metre office area."
                     : isOutsideOffice
-                      ? "Sorry, you are not within the permitted office area. Check-in and check-out are unavailable."
+                      ? "Please move to the office location. You are outside of the office location."
                       : isLocationUncertain
                         ? "We cannot confidently verify your distance from the office. Move to an open area and try again."
                         : isLocationError
@@ -220,7 +220,7 @@ export function AttendanceActions({
       )}
 
       {/* Action errors */}
-      {actionError && (
+      {actionError && !isOutsideOffice && (
         <div className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
           <FiAlertCircle className="mt-0.5 shrink-0 text-base" />
           <p>{actionError}</p>

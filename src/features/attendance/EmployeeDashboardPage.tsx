@@ -151,7 +151,7 @@ export default function EmployeeDashboardPage() {
   const hasCheckedOut = Boolean(attendance?.checkOutAt);
 
   const isLateCheckIn = getDhakaMinutes() > 10 * 60;
-  const requiresCheckoutNote = getDhakaMinutes() >= 19 * 60;
+  const requiresCheckoutNote = getDhakaMinutes() > 19 * 60;
 
   const detectLocation = useCallback(async () => {
     try {
