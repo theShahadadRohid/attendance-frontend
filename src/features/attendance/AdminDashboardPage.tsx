@@ -63,13 +63,6 @@ export default function AdminDashboardPage() {
       {/* Page heading and controls */}
       <section className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
         <div>
-          <div className="mb-2 flex items-center gap-2">
-            <span className="h-2 w-2 rounded-full bg-[#F40026]" />
-            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500">
-              Overview
-            </p>
-          </div>
-
           <h1 className="text-2xl font-bold tracking-tight text-[#030708] sm:text-3xl">
             Dashboard
           </h1>
