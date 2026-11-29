@@ -46,7 +46,9 @@ export default function AdminDashboardPage() {
   });
 
   const dashboard = dashboardQuery.data;
-  const attendanceRecords = attendanceQuery.data?.records ?? [];
+  const attendanceRecords = [
+    ...(attendanceQuery.data?.records ?? []),
+  ].reverse();
   const attendancePagination = attendanceQuery.data?.pagination;
 
   const formattedDate = dashboard ? formatDashboardDate(dashboard.date) : "";
