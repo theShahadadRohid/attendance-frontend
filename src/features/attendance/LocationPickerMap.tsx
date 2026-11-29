@@ -42,12 +42,20 @@ export default function LocationPickerMap({
 
   return (
     <div className="w-full">
-      <div className="relative aspect-square w-full overflow-hidden rounded-xl border">
+      <div className="relative isolate z-0 h-[150px] w-full overflow-hidden rounded-xl sm:h-[180px]">
         <MapContainer
           center={[position.latitude, position.longitude]}
           zoom={18}
-          scrollWheelZoom
-          style={{ height: "100%", width: "100%" }}
+          scrollWheelZoom={false}
+          dragging={false}
+          zoomControl={false}
+          doubleClickZoom={false}
+          touchZoom={false}
+          style={{
+            height: "100%",
+            width: "100%",
+            zIndex: 0,
+          }}
         >
           <TileLayer
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'

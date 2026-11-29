@@ -386,7 +386,7 @@ export default function EmployeeDashboardPage() {
   return (
     <main className="min-h-full w-full bg-white text-[#030708]">
       <div className="w-full">
-        <header className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-5">
+        <header className="mb-6 flex flex-wrap items-center justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-[#030708] sm:text-3xl">
               Welcome,{" "}
@@ -400,7 +400,7 @@ export default function EmployeeDashboardPage() {
         </header>
 
         <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2 xl:gap-6">
-          <section className="order-1 min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6 lg:order-2">
+          <section className="order-1 min-w-0 rounded-2xl border border-slate-200 p-5 shadow-sm sm:p-6 lg:order-2">
             <div className="flex items-center gap-2 pb-5 text-sm font-semibold text-[#030708]">
               <FiCalendar className="text-[#F40026]" />
               <h2>{formatDate(todayData.date, timeZone)}</h2>

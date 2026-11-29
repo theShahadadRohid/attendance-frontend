@@ -6,11 +6,11 @@ import {
   FiMapPin,
   FiNavigation,
   FiRefreshCw,
-  FiShield,
 } from "react-icons/fi";
 
 import LocationPickerMap from "../LocationPickerMap";
 import type { Coordinates } from "../utils/geolocation";
+import { MdOutlineLocationOff } from "react-icons/md";
 
 type LocationStatus =
   | "idle"
@@ -141,7 +141,7 @@ export function AttendanceActions({
               ) : isInsideOffice ? (
                 <FiCheckCircle className="text-xl" />
               ) : isOutsideOffice || isLocationError ? (
-                <FiAlertCircle className="text-xl" />
+                <MdOutlineLocationOff className="text-xl" />
               ) : (
                 <FiMapPin className="text-xl" />
               )}
@@ -158,7 +158,7 @@ export function AttendanceActions({
                       : isLocationUncertain
                         ? "Location accuracy is insufficient"
                         : isLocationError
-                          ? "Location access required"
+                          ? "Location is turned off"
                           : "Checking your location"}
               </h3>
 
@@ -170,7 +170,7 @@ export function AttendanceActions({
                     : isOutsideOffice
                       ? "Please move to the office location. You are outside of the office location."
                       : isLocationUncertain
-                        ? "We cannot confidently verify your distance from the office. Move to an open area and try again."
+                        ? "GPS accuracy is low. Please try again."
                         : isLocationError
                           ? locationError ||
                             "Please enable location access in your browser settings to use attendance."
@@ -193,12 +193,12 @@ export function AttendanceActions({
             </div>
           </div>
 
-          {isInsideOffice && (
+          {/* {isInsideOffice && (
             <div className="mt-4 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-xs font-medium text-emerald-800">
               <FiShield className="shrink-0" />
               Office location verified
             </div>
-          )}
+          )} */}
 
           {currentLocation && locationStatus !== "error" && (
             <div className="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-white">
@@ -210,12 +210,12 @@ export function AttendanceActions({
             </div>
           )}
 
-          {currentLocation && (
+          {/* {currentLocation && (
             <p className="mt-2 text-xs text-slate-400">
               GPS accuracy: approximately {Math.round(currentLocation.accuracy)}{" "}
               metres
             </p>
-          )}
+          )} */}
         </div>
       )}
 
@@ -385,16 +385,6 @@ export function AttendanceActions({
           <span>Your attendance for today is complete.</span>
         </div>
       )}
-
-      <div className="flex items-start gap-3 border-t border-slate-100 pt-5 text-xs leading-5 text-slate-500">
-        <FiMapPin className="mt-1 shrink-0 text-[#F40026]" />
-
-        <p>
-          Your current GPS location is checked when you submit attendance.
-          Attendance actions are available only within the permitted office
-          area.
-        </p>
-      </div>
     </div>
   );
 }

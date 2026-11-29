@@ -25,7 +25,7 @@ export function getCurrentLocation(): Promise<Coordinates> {
         if (error.code === error.PERMISSION_DENIED) {
           reject(
             new Error(
-              "Location permission is blocked. Enable location access for this website in your browser settings, then try again.",
+              "Enable location access for this website in your browser settings, then try again.",
             ),
           );
         } else if (error.code === error.TIMEOUT) {
