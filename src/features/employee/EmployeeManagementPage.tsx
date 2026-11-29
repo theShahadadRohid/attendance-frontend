@@ -189,6 +189,16 @@ export default function EmployeeManagementPage() {
     ].some((value) => value.toLowerCase().includes(searchValue));
   });
 
+  console.log("Testing: ");
+  // Temporary debugging: verify employee display order.
+  console.table(
+    filteredEmployees.map((employee, index) => ({
+      position: index + 1,
+      name: employee.fullName,
+      createdAt: employee.createdAt,
+    })),
+  );
+
   function updateForm<K extends keyof EmployeeForm>(
     key: K,
     value: EmployeeForm[K],
