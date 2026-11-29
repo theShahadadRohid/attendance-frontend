@@ -3,16 +3,10 @@ import { NavLink, Outlet, useNavigate } from "react-router-dom";
 
 import { useAuth } from "../../features/auth/useAuth";
 import leadLogo from "../../assets/lead.png";
-import { LuKeyRound, LuLayoutDashboard } from "react-icons/lu";
-import { FaCalendarDays, FaUser } from "react-icons/fa6";
-import {
-  BiCalendarCheck,
-  BiChevronRight,
-  BiLogOut,
-  BiMenu,
-  BiX,
-} from "react-icons/bi";
-import { BsClipboardCheck } from "react-icons/bs";
+import { LuCalendarDays, LuKeyRound, LuLayoutDashboard } from "react-icons/lu";
+import { FaRegUser } from "react-icons/fa6";
+import { BiChevronRight, BiLogOut, BiMenu, BiX } from "react-icons/bi";
+import { TbCalendarClock, TbEyeCog } from "react-icons/tb";
 
 const navigation = [
   {
@@ -31,17 +25,17 @@ const navigation = [
       {
         name: "Employees",
         path: "/admin/employees",
-        icon: FaUser,
+        icon: FaRegUser,
       },
       {
         name: "Attendance",
         path: "/admin/attendance",
-        icon: BiCalendarCheck,
+        icon: TbCalendarClock,
       },
       {
         name: "Attendance Reviews",
         path: "/admin/attendance/reviews",
-        icon: BsClipboardCheck,
+        icon: TbEyeCog,
       },
     ],
   },
@@ -51,7 +45,7 @@ const navigation = [
       {
         name: "Schedule & Holidays",
         path: "/admin/schedule",
-        icon: FaCalendarDays,
+        icon: LuCalendarDays,
       },
       {
         name: "Password Requests",

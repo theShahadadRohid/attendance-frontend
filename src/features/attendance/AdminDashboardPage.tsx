@@ -152,18 +152,10 @@ export default function AdminDashboardPage() {
         <>
           {/* Attendance summary */}
           <section>
-            <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
-              <div>
-                <h2 className="text-base font-bold text-[#030708]">
-                  Attendance Summary
-                </h2>
-
-                <p className="mt-1 text-sm text-slate-500">{formattedDate}</p>
-              </div>
-
-              <p className="text-xs font-medium text-slate-400">
-                Daily overview
-              </p>
+            <div className="mb-4">
+              <h2 className="text-lg font-semibold text-slate-700">
+                {formattedDate}
+              </h2>
             </div>
 
             <DashboardSummaryCards summary={dashboard.summary} />
@@ -173,25 +165,27 @@ export default function AdminDashboardPage() {
           <section className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
             {/* Today's attendance */}
             <div className="min-w-0 lg:col-span-8">
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h2 className="text-base font-bold text-[#030708]">
-                    Today's Attendance
-                  </h2>
+              <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+                {/* Table header */}
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
+                  <div>
+                    <h2 className="text-base font-bold text-[#030708]">
+                      Today's Attendance
+                    </h2>
 
-                  <p className="mt-1 text-sm text-slate-500">
-                    Employee check-in and check-out activity.
-                  </p>
+                    <p className="mt-1 text-sm text-slate-500">
+                      Employee check-in and check-out activity.
+                    </p>
+                  </div>
+
+                  {attendancePagination && (
+                    <span className="rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-600 tabular-nums">
+                      {attendancePagination.totalRecords} records
+                    </span>
+                  )}
                 </div>
 
-                {attendancePagination && (
-                  <span className="rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-600 tabular-nums">
-                    {attendancePagination.totalRecords} records
-                  </span>
-                )}
-              </div>
-
-              <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+                {/* Table content */}
                 {attendanceQuery.isLoading ? (
                   <div className="flex min-h-64 flex-col items-center justify-center gap-3 text-sm text-slate-500">
                     <FiRefreshCw className="animate-spin text-xl text-[#F40026]" />
