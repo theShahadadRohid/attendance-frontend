@@ -14,20 +14,21 @@ import {
 import { AuthContext } from "./auth.context";
 
 import type {
-  Admin,
-  Employee,
   AdminLoginInput,
   EmployeeLoginInput,
   ApiResponse,
+  AdminSession,
+  EmployeeSession,
+  Admin,
 } from "./auth.types";
 
-type AdminSession = Pick<Admin, "id" | "role"> &
-  Partial<Pick<Admin, "fullName" | "email">>;
+// type AdminSession = Pick<Admin, "id" | "role"> &
+//   Partial<Pick<Admin, "fullName" | "email">>;
 
-type EmployeeSession = Employee & {
-  employmentType?: string;
-  department?: string;
-};
+// type EmployeeSession = Employee & {
+//   employmentType?: string;
+//   department?: string;
+// };
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [admin, setAdmin] = useState<AdminSession | null>(null);

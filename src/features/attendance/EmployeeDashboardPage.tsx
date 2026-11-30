@@ -95,11 +95,28 @@ export default function EmployeeDashboardPage() {
 
   const isRemoteEmployee = employee?.employmentType === "remote";
 
-  const registeredLocation: RegisteredLocation | null = isRemoteEmployee
-    ? (employee?.homeLocation ?? null)
-    : employee
-      ? OFFICE_LOCATION
-      : null;
+  const registeredLocation = (() => {
+    if (!employee) return null;
+
+    if (isRemoteEmployee) {
+      const homeLocation = employee.homeLocation;
+
+      if (
+        !homeLocation ||
+        !Number.isFinite(homeLocation.latitude) ||
+        !Number.isFinite(homeLocation.longitude)
+      ) {
+        return null;
+      }
+
+      return {
+        latitude: homeLocation.latitude,
+        longitude: homeLocation.longitude,
+      };
+    }
+
+    return OFFICE_LOCATION;
+  })();
 
   const locationRadiusMeters = isRemoteEmployee
     ? REMOTE_RADIUS_METERS
