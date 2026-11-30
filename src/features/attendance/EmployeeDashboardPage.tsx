@@ -93,6 +93,10 @@ function getDhakaMinutes() {
 export default function EmployeeDashboardPage() {
   const { employee } = useAuth();
 
+  console.log("EMPLOYEE SESSION:", employee);
+  console.log("EMPLOYMENT TYPE:", employee?.employmentType);
+  console.log("HOME LOCATION:", employee?.homeLocation);
+
   const isRemoteEmployee = employee?.employmentType === "remote";
 
   const registeredLocation = (() => {
@@ -207,6 +211,16 @@ export default function EmployeeDashboardPage() {
 
       const location = await getCurrentLocation();
 
+      console.log("CURRENT GPS LOCATION:", location);
+      console.log(
+        "DISTANCE FROM REGISTERED LOCATION:",
+        getDistanceMeters(location, registeredLocation),
+      );
+      console.log(
+        "LOCATION STATUS:",
+        getLocationStatus(location, registeredLocation, locationRadiusMeters),
+      );
+
       setCurrentLocation(location);
 
       setLocationStatus(
@@ -305,6 +319,16 @@ export default function EmployeeDashboardPage() {
       setIsDetectingLocation(true);
 
       const location = await getCurrentLocation();
+
+      console.log("CURRENT GPS LOCATION:", location);
+      console.log(
+        "DISTANCE FROM REGISTERED LOCATION:",
+        getDistanceMeters(location, registeredLocation),
+      );
+      console.log(
+        "LOCATION STATUS:",
+        getLocationStatus(location, registeredLocation, locationRadiusMeters),
+      );
 
       setCurrentLocation(location);
 
