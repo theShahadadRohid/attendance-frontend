@@ -14,6 +14,7 @@ import {
   FiRefreshCw,
   FiAlertCircle,
   FiCheckCircle,
+  FiMapPin,
 } from "react-icons/fi";
 import axios from "axios";
 import {
@@ -22,6 +23,13 @@ import {
 } from "../../utils/phone";
 import { adminApi } from "../../lib/api";
 
+type EmploymentType = "office" | "remote";
+
+interface HomeLocation {
+  latitude: number;
+  longitude: number;
+}
+
 interface Employee {
   _id: string;
   employeeCode: string;
@@ -29,7 +37,8 @@ interface Employee {
   designation: string;
   officialEmail: string;
   phoneNumber: string;
-  employmentType: "office" | "remote";
+  employmentType: EmploymentType;
+  homeLocation?: HomeLocation;
   department?: string;
   isActive: boolean;
   hasAccount: boolean;
@@ -49,7 +58,9 @@ interface UpdateEmployeeInput {
   designation: string;
   officialEmail: string;
   phoneNumber: string;
-  employmentType: "office" | "remote";
+  employmentType: EmploymentType;
+  homeLatitude: string;
+  homeLongitude: string;
   department?: string;
 }
 
@@ -137,7 +148,7 @@ export default function EmployeeDetailsPage() {
   });
 
   const updateMutation = useMutation({
-    mutationFn: async (input: UpdateEmployeeInput) => {
+    mutationFn: async (input: Record<string, unknown>) => {
       const response = await adminApi.patch<EmployeeResponse>(
         `/employees/${employeeId}`,
         input,
@@ -172,6 +183,14 @@ export default function EmployeeDetailsPage() {
       officialEmail: employee.officialEmail,
       phoneNumber: toLocalPhoneNumber(employee.phoneNumber),
       employmentType: employee.employmentType,
+      homeLatitude:
+        employee.homeLocation?.latitude !== undefined
+          ? String(employee.homeLocation.latitude)
+          : "",
+      homeLongitude:
+        employee.homeLocation?.longitude !== undefined
+          ? String(employee.homeLocation.longitude)
+          : "",
       department: employee.department || "",
     });
 
@@ -185,12 +204,31 @@ export default function EmployeeDetailsPage() {
     setUpdateError("");
   }
 
+  function handleEmploymentTypeChange(value: EmploymentType) {
+    setForm((current) => {
+      if (!current) return current;
+
+      return {
+        ...current,
+        employmentType: value,
+        ...(value === "office"
+          ? {
+              homeLatitude: "",
+              homeLongitude: "",
+            }
+          : {}),
+      };
+    });
+
+    setUpdateError("");
+  }
+
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     if (!form) return;
 
-    const payload: UpdateEmployeeInput = {
+    const payload: Record<string, unknown> = {
       fullName: form.fullName.trim(),
       designation: form.designation.trim(),
       officialEmail: form.officialEmail.trim(),
@@ -200,6 +238,33 @@ export default function EmployeeDetailsPage() {
         ? { department: form.department.trim() }
         : {}),
     };
+
+    if (form.employmentType === "remote") {
+      if (form.homeLatitude.trim() === "" || form.homeLongitude.trim() === "") {
+        setUpdateError(
+          "Home latitude and longitude are required for remote employees.",
+        );
+        return;
+      }
+
+      const latitude = Number(form.homeLatitude);
+      const longitude = Number(form.homeLongitude);
+
+      if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90) {
+        setUpdateError("Enter a valid latitude between -90 and 90.");
+        return;
+      }
+
+      if (!Number.isFinite(longitude) || longitude < -180 || longitude > 180) {
+        setUpdateError("Enter a valid longitude between -180 and 180.");
+        return;
+      }
+
+      payload.homeLocation = {
+        latitude,
+        longitude,
+      };
+    }
 
     updateMutation.mutate(payload);
   }
@@ -335,7 +400,7 @@ export default function EmployeeDetailsPage() {
         </div>
       </section>
 
-      {/* Compact edit form */}
+      {/* Edit form */}
       {isEditing && form ? (
         <form
           onSubmit={handleSubmit}
@@ -434,9 +499,8 @@ export default function EmployeeDetailsPage() {
                   className={inputClassName}
                   value={form.employmentType}
                   onChange={(event) =>
-                    updateField(
-                      "employmentType",
-                      event.target.value as "office" | "remote",
+                    handleEmploymentTypeChange(
+                      event.target.value as EmploymentType,
                     )
                   }
                 >
@@ -445,6 +509,55 @@ export default function EmployeeDetailsPage() {
                 </select>
               </FormField>
             </div>
+
+            {form.employmentType === "remote" && (
+              <div className="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-4">
+                <div className="mb-4">
+                  <h4 className="flex items-center gap-2 text-sm font-semibold text-[#030708]">
+                    <FiMapPin size={16} />
+                    Registered Home Location
+                  </h4>
+                  <p className="mt-1 text-xs leading-5 text-slate-500">
+                    Set the employee's approved home coordinates. Attendance is
+                    accepted within 25 metres of this location.
+                  </p>
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <FormField label="Latitude">
+                    <input
+                      required
+                      type="number"
+                      step="any"
+                      min="-90"
+                      max="90"
+                      placeholder="22.359923"
+                      className={inputClassName}
+                      value={form.homeLatitude}
+                      onChange={(event) =>
+                        updateField("homeLatitude", event.target.value)
+                      }
+                    />
+                  </FormField>
+
+                  <FormField label="Longitude">
+                    <input
+                      required
+                      type="number"
+                      step="any"
+                      min="-180"
+                      max="180"
+                      placeholder="91.823850"
+                      className={inputClassName}
+                      value={form.homeLongitude}
+                      onChange={(event) =>
+                        updateField("homeLongitude", event.target.value)
+                      }
+                    />
+                  </FormField>
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="flex flex-col-reverse gap-2 border-t border-slate-200 px-4 py-3 sm:flex-row sm:justify-end">
@@ -473,7 +586,6 @@ export default function EmployeeDetailsPage() {
           </div>
         </form>
       ) : (
-        /* All employee information in one compact card */
         <section className="rounded-xl border border-slate-200 bg-white">
           <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
             <div>
@@ -522,6 +634,36 @@ export default function EmployeeDetailsPage() {
               label="Employment Type"
               value={employee.employmentType === "office" ? "Office" : "Remote"}
             />
+
+            {employee.employmentType === "remote" && (
+              <>
+                <DetailItem
+                  icon={FiMapPin}
+                  label="Home Latitude"
+                  value={
+                    employee.homeLocation
+                      ? String(employee.homeLocation.latitude)
+                      : "Not configured"
+                  }
+                />
+
+                <DetailItem
+                  icon={FiMapPin}
+                  label="Home Longitude"
+                  value={
+                    employee.homeLocation
+                      ? String(employee.homeLocation.longitude)
+                      : "Not configured"
+                  }
+                />
+
+                <DetailItem
+                  icon={FiMapPin}
+                  label="Geofence Radius"
+                  value="25 metres"
+                />
+              </>
+            )}
 
             <DetailItem
               icon={FiCalendar}

@@ -17,6 +17,11 @@ import { FaUsers } from "react-icons/fa";
 type EmploymentType = "office" | "remote";
 type StatusFilter = "active" | "inactive" | "all";
 
+interface HomeLocation {
+  latitude: number;
+  longitude: number;
+}
+
 interface Employee {
   _id: string;
   employeeCode: string;
@@ -25,6 +30,7 @@ interface Employee {
   officialEmail: string;
   phoneNumber: string;
   employmentType: EmploymentType;
+  homeLocation?: HomeLocation;
   department?: string;
   isActive: boolean;
   createdAt: string;
@@ -59,6 +65,8 @@ interface EmployeeForm {
   officialEmail: string;
   phoneNumber: string;
   employmentType: EmploymentType;
+  homeLatitude: string;
+  homeLongitude: string;
   department: string;
   password: string;
   confirmPassword: string;
@@ -76,6 +84,8 @@ const initialForm: EmployeeForm = {
   officialEmail: "",
   phoneNumber: "",
   employmentType: "office",
+  homeLatitude: "",
+  homeLongitude: "",
   department: "",
   password: "",
   confirmPassword: "",
@@ -139,10 +149,18 @@ export default function EmployeeManagementPage() {
         officialEmail: input.officialEmail.trim(),
         phoneNumber: normalizeBangladeshPhone(input.phoneNumber),
         employmentType: input.employmentType,
-        password: input.password,
+        ...(input.employmentType === "remote"
+          ? {
+              homeLocation: {
+                latitude: Number(input.homeLatitude),
+                longitude: Number(input.homeLongitude),
+              },
+            }
+          : {}),
         ...(input.department.trim()
           ? { department: input.department.trim() }
           : {}),
+        password: input.password,
       };
 
       const response = await adminApi.post<CreateEmployeeResponse>(
@@ -189,16 +207,6 @@ export default function EmployeeManagementPage() {
     ].some((value) => value.toLowerCase().includes(searchValue));
   });
 
-  console.log("Testing: ");
-  // Temporary debugging: verify employee display order.
-  console.table(
-    filteredEmployees.map((employee, index) => ({
-      position: index + 1,
-      name: employee.fullName,
-      createdAt: employee.createdAt,
-    })),
-  );
-
   function updateForm<K extends keyof EmployeeForm>(
     key: K,
     value: EmployeeForm[K],
@@ -214,9 +222,47 @@ export default function EmployeeManagementPage() {
     }
   }
 
+  function handleEmploymentTypeChange(value: EmploymentType) {
+    setForm((current) => ({
+      ...current,
+      employmentType: value,
+      ...(value === "office"
+        ? {
+            homeLatitude: "",
+            homeLongitude: "",
+          }
+        : {}),
+    }));
+
+    setFormError("");
+    createEmployeeMutation.reset();
+  }
+
   function handleCreateEmployee(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setFormError("");
+
+    if (form.employmentType === "remote") {
+      if (form.homeLatitude.trim() === "" || form.homeLongitude.trim() === "") {
+        setFormError(
+          "Home latitude and longitude are required for remote employees.",
+        );
+        return;
+      }
+
+      const latitude = Number(form.homeLatitude);
+      const longitude = Number(form.homeLongitude);
+
+      if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90) {
+        setFormError("Enter a valid latitude between -90 and 90.");
+        return;
+      }
+
+      if (!Number.isFinite(longitude) || longitude < -180 || longitude > 180) {
+        setFormError("Enter a valid longitude between -180 and 180.");
+        return;
+      }
+    }
 
     if (form.password.length < 8 || form.password.length > 128) {
       setFormError("Password must be between 8 and 128 characters.");
@@ -401,8 +447,7 @@ export default function EmployeeManagementPage() {
                     required
                     value={form.employmentType}
                     onChange={(event) =>
-                      updateForm(
-                        "employmentType",
+                      handleEmploymentTypeChange(
                         event.target.value as EmploymentType,
                       )
                     }
@@ -414,6 +459,61 @@ export default function EmployeeManagementPage() {
                 </FormField>
               </div>
             </div>
+
+            {/* Remote employee home location */}
+            {form.employmentType === "remote" && (
+              <div className="mt-8 rounded-xl border border-slate-200 bg-slate-50 p-5">
+                <div className="mb-5">
+                  <h3 className="text-sm font-semibold text-[#030708]">
+                    Registered Home Location
+                  </h3>
+                  <p className="mt-1 text-xs leading-5 text-slate-500">
+                    Enter the employee's approved home coordinates. Remote
+                    attendance will only be accepted within 25 metres of this
+                    location.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                  <FormField label="Latitude" required>
+                    <input
+                      required
+                      type="number"
+                      step="any"
+                      min="-90"
+                      max="90"
+                      value={form.homeLatitude}
+                      onChange={(event) =>
+                        updateForm("homeLatitude", event.target.value)
+                      }
+                      placeholder="22.359923"
+                      className={fieldClassName}
+                    />
+                  </FormField>
+
+                  <FormField label="Longitude" required>
+                    <input
+                      required
+                      type="number"
+                      step="any"
+                      min="-180"
+                      max="180"
+                      value={form.homeLongitude}
+                      onChange={(event) =>
+                        updateForm("homeLongitude", event.target.value)
+                      }
+                      placeholder="91.823850"
+                      className={fieldClassName}
+                    />
+                  </FormField>
+                </div>
+
+                <p className="mt-4 text-xs text-slate-500">
+                  Make sure these coordinates identify the employee's actual
+                  registered work-from-home location.
+                </p>
+              </div>
+            )}
 
             {/* Login credentials */}
             <div className="mt-8 border-t border-slate-100 pt-6">
