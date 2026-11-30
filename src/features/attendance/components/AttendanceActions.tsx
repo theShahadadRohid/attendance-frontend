@@ -1,6 +1,7 @@
 import {
   FiAlertCircle,
   FiCheckCircle,
+  FiClock,
   FiLogIn,
   FiLogOut,
   FiMapPin,
@@ -27,6 +28,9 @@ interface AttendanceActionsProps {
   isCheckingIn: boolean;
   isCheckingOut: boolean;
   isDetectingLocation: boolean;
+
+  checkoutRemainingMs: number;
+  isCheckoutDelayComplete: boolean;
 
   locationStatus: LocationStatus;
   locationError: string;
@@ -79,6 +83,18 @@ const CHECK_OUT_REASONS = [
   "Others",
 ];
 
+function formatCountdown(milliseconds: number) {
+  const totalSeconds = Math.ceil(milliseconds / 1000);
+
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+
+  return [hours, minutes, seconds]
+    .map((value) => String(value).padStart(2, "0"))
+    .join(":");
+}
+
 export function AttendanceActions({
   hasCheckedIn,
   hasCheckedOut,
@@ -86,6 +102,8 @@ export function AttendanceActions({
   isCheckingIn,
   isCheckingOut,
   isDetectingLocation,
+  checkoutRemainingMs,
+  isCheckoutDelayComplete,
   locationStatus,
   locationError,
   currentLocation,
@@ -193,13 +211,6 @@ export function AttendanceActions({
             </div>
           </div>
 
-          {/* {isInsideOffice && (
-            <div className="mt-4 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-xs font-medium text-emerald-800">
-              <FiShield className="shrink-0" />
-              Office location verified
-            </div>
-          )} */}
-
           {currentLocation && locationStatus !== "error" && (
             <div className="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-white">
               <LocationPickerMap
@@ -209,13 +220,6 @@ export function AttendanceActions({
               />
             </div>
           )}
-
-          {/* {currentLocation && (
-            <p className="mt-2 text-xs text-slate-400">
-              GPS accuracy: approximately {Math.round(currentLocation.accuracy)}{" "}
-              metres
-            </p>
-          )} */}
         </div>
       )}
 
@@ -303,6 +307,31 @@ export function AttendanceActions({
       {/* Check-out */}
       {hasCheckedIn && !hasCheckedOut && (
         <div className="space-y-4">
+          {/* Minimum checkout period */}
+          {!isCheckoutDelayComplete && (
+            <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-700">
+                <FiClock className="text-lg" />
+              </div>
+
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-bold text-amber-900">
+                  Minimum attendance period
+                </p>
+
+                <p className="mt-1 text-xs leading-5 text-amber-800">
+                  You can check out after completing 1 hour from check-in.
+                </p>
+
+                <p className="mt-2 text-lg font-bold tabular-nums text-amber-900">
+                  {formatCountdown(checkoutRemainingMs)}
+                </p>
+
+                <p className="text-xs text-amber-700">Time remaining</p>
+              </div>
+            </div>
+          )}
+
           {showCheckOutNote && (
             <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
               <div className="mb-3">
@@ -349,7 +378,10 @@ export function AttendanceActions({
             type="button"
             onClick={onCheckOut}
             disabled={
-              isSubmitting || isLocationDetecting || !canSubmitAttendance
+              isSubmitting ||
+              isLocationDetecting ||
+              !canSubmitAttendance ||
+              !isCheckoutDelayComplete
             }
             className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#030708] px-5 py-4 text-base font-bold text-white transition hover:bg-[#202526] focus:outline-none focus:ring-2 focus:ring-[#030708]/30 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
           >
@@ -363,15 +395,25 @@ export function AttendanceActions({
               ? "Verifying location..."
               : isCheckingOut
                 ? "Checking out..."
-                : "Check Out"}
+                : !isCheckoutDelayComplete
+                  ? "Checkout unavailable"
+                  : "Check Out"}
           </button>
 
-          {!canSubmitAttendance && !isLocationDetecting && (
-            <p className="text-center text-xs text-slate-400">
-              Check-out will be available after your office location is
-              verified.
+          {!isCheckoutDelayComplete && (
+            <p className="text-center text-xs text-amber-700">
+              The Check Out button will be enabled when the countdown ends.
             </p>
           )}
+
+          {isCheckoutDelayComplete &&
+            !canSubmitAttendance &&
+            !isLocationDetecting && (
+              <p className="text-center text-xs text-slate-400">
+                Check-out will be available after your office location is
+                verified.
+              </p>
+            )}
         </div>
       )}
 

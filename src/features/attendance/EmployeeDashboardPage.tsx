@@ -18,6 +18,7 @@ const OFFICE_LOCATION = {
 };
 
 const OFFICE_RADIUS_METERS = 50;
+const MINIMUM_CHECKOUT_DELAY_MS = 60 * 60 * 1000;
 
 // type LocationAction = "check-in" | "check-out";
 
@@ -113,6 +114,16 @@ function getDhakaMinutes() {
 export default function EmployeeDashboardPage() {
   const { employee } = useAuth();
 
+  const [currentTime, setCurrentTime] = useState(() => Date.now());
+
+  useEffect(() => {
+    const interval = window.setInterval(() => {
+      setCurrentTime(Date.now());
+    }, 1000);
+
+    return () => window.clearInterval(interval);
+  }, []);
+
   const [checkInReason, setCheckInReason] = useState("");
   const [checkInOtherDetails, setCheckInOtherDetails] = useState("");
 
@@ -149,6 +160,16 @@ export default function EmployeeDashboardPage() {
 
   const hasCheckedIn = Boolean(attendance?.checkInAt);
   const hasCheckedOut = Boolean(attendance?.checkOutAt);
+
+  const checkoutAvailableAt = attendance?.checkInAt
+    ? new Date(attendance.checkInAt).getTime() + MINIMUM_CHECKOUT_DELAY_MS
+    : null;
+
+  const checkoutRemainingMs = checkoutAvailableAt
+    ? Math.max(0, checkoutAvailableAt - currentTime)
+    : 0;
+
+  const isCheckoutDelayComplete = checkoutRemainingMs === 0;
 
   const isLateCheckIn = getDhakaMinutes() > 10 * 60;
   const requiresCheckoutNote = getDhakaMinutes() > 19 * 60;
@@ -206,6 +227,9 @@ export default function EmployeeDashboardPage() {
         setShowCheckInReason(false);
         setCurrentLocation(null);
         setLocationStatus("idle");
+
+        // Refresh attendance to start the checkout countdown.
+        void refetch();
       },
 
       onCheckOutSuccess: () => {
@@ -305,6 +329,15 @@ export default function EmployeeDashboardPage() {
 
   async function handleCheckOut() {
     setActionError("");
+
+    // Frontend guard for the minimum one-hour attendance period.
+    // Backend validation remains authoritative.
+    if (!isCheckoutDelayComplete) {
+      setActionError(
+        "You can check out only after completing 1 hour from check-in.",
+      );
+      return;
+    }
 
     const needsNote = requiresCheckoutNote || showCheckOutNote;
 
@@ -413,6 +446,8 @@ export default function EmployeeDashboardPage() {
               isCheckingIn={checkInMutation.isPending}
               isCheckingOut={checkOutMutation.isPending}
               isDetectingLocation={isDetectingLocation}
+              checkoutRemainingMs={checkoutRemainingMs}
+              isCheckoutDelayComplete={isCheckoutDelayComplete}
               locationStatus={locationStatus}
               locationError={locationError}
               currentLocation={currentLocation}
