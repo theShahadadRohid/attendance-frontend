@@ -12,6 +12,7 @@ import {
 import LocationPickerMap from "../LocationPickerMap";
 import type { Coordinates } from "../utils/geolocation";
 import { MdOutlineLocationOff } from "react-icons/md";
+import { IoIosLock } from "react-icons/io";
 
 type LocationStatus =
   | "idle"
@@ -142,7 +143,7 @@ export function AttendanceActions({
   return (
     <div className="space-y-5">
       {/* Location status */}
-      {!hasCheckedOut && (
+      {!hasCheckedOut && (!hasCheckedIn || isCheckoutDelayComplete) && (
         <div className="rounded-2xl border border-slate-200 bg-[#F9FBFC] p-4 sm:p-5">
           <div className="flex items-start gap-3">
             <div
@@ -307,113 +308,117 @@ export function AttendanceActions({
       {/* Check-out */}
       {hasCheckedIn && !hasCheckedOut && (
         <div className="space-y-4">
-          {/* Minimum checkout period */}
-          {!isCheckoutDelayComplete && (
-            <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-700">
-                <FiClock className="text-lg" />
+          {!isCheckoutDelayComplete ? (
+            <>
+              {/* Minimum checkout period */}
+              <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-700">
+                  <FiClock className="text-lg" />
+                </div>
+
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-bold text-amber-900">
+                    Minimum attendance period
+                  </p>
+
+                  <p className="mt-1 text-xs leading-5 text-amber-800">
+                    You can check out after completing 1 hour from check-in.
+                  </p>
+
+                  <p className="mt-2 text-lg font-bold tabular-nums text-amber-900">
+                    {formatCountdown(checkoutRemainingMs)}
+                  </p>
+
+                  <p className="text-xs text-amber-700">Time remaining</p>
+                </div>
               </div>
 
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-bold text-amber-900">
-                  Minimum attendance period
-                </p>
-
-                <p className="mt-1 text-xs leading-5 text-amber-800">
-                  You can check out after completing 1 hour from check-in.
-                </p>
-
-                <p className="mt-2 text-lg font-bold tabular-nums text-amber-900">
-                  {formatCountdown(checkoutRemainingMs)}
-                </p>
-
-                <p className="text-xs text-amber-700">Time remaining</p>
-              </div>
-            </div>
-          )}
-
-          {showCheckOutNote && (
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-              <div className="mb-3">
-                <label className="block text-sm font-bold text-[#030708]">
-                  Reason for late checkout
-                  <span className="ml-1 text-[#F40026]">*</span>
-                </label>
-
-                <p className="mt-1 text-xs leading-5 text-slate-500">
-                  Please select why you need to stay beyond regular working
-                  hours.
-                </p>
-              </div>
-
-              <select
-                value={checkOutNote}
-                onChange={(event) => onCheckOutNoteChange(event.target.value)}
-                className={selectClassName}
+              <button
+                type="button"
+                disabled
+                className="inline-flex w-full cursor-not-allowed items-center justify-center gap-2 rounded-xl bg-slate-200 px-5 py-4 text-base font-bold text-slate-500"
               >
-                <option value="">Select a reason</option>
-                {CHECK_OUT_REASONS.map((reason) => (
-                  <option key={reason} value={reason}>
-                    {reason}
-                  </option>
-                ))}
-              </select>
+                <IoIosLock className="text-lg" />
+                Check Out Unavailable
+              </button>
+            </>
+          ) : (
+            <>
+              {/* Checkout reason */}
+              {showCheckOutNote && (
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                  <div className="mb-3">
+                    <label className="block text-sm font-bold text-[#030708]">
+                      Reason for late checkout
+                      <span className="ml-1 text-[#F40026]">*</span>
+                    </label>
 
-              {checkOutNote === "Others" && (
-                <textarea
-                  value={checkOutOtherDetails}
-                  onChange={(event) =>
-                    onCheckOutOtherDetailsChange(event.target.value)
-                  }
-                  rows={3}
-                  maxLength={500}
-                  placeholder="Please explain your reason..."
-                  className={textareaClassName}
-                />
+                    <p className="mt-1 text-xs leading-5 text-slate-500">
+                      Please select why you need to stay beyond regular working
+                      hours.
+                    </p>
+                  </div>
+
+                  <select
+                    value={checkOutNote}
+                    onChange={(event) =>
+                      onCheckOutNoteChange(event.target.value)
+                    }
+                    className={selectClassName}
+                  >
+                    <option value="">Select a reason</option>
+                    {CHECK_OUT_REASONS.map((reason) => (
+                      <option key={reason} value={reason}>
+                        {reason}
+                      </option>
+                    ))}
+                  </select>
+
+                  {checkOutNote === "Others" && (
+                    <textarea
+                      value={checkOutOtherDetails}
+                      onChange={(event) =>
+                        onCheckOutOtherDetailsChange(event.target.value)
+                      }
+                      rows={3}
+                      maxLength={500}
+                      placeholder="Please explain your reason..."
+                      className={textareaClassName}
+                    />
+                  )}
+                </div>
               )}
-            </div>
+
+              {/* Checkout button */}
+              <button
+                type="button"
+                onClick={onCheckOut}
+                disabled={
+                  isSubmitting || isLocationDetecting || !canSubmitAttendance
+                }
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#030708] px-5 py-4 text-base font-bold text-white transition hover:bg-[#202526] focus:outline-none focus:ring-2 focus:ring-[#030708]/30 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {isCheckingOut || isLocationDetecting ? (
+                  <FiNavigation className="animate-pulse text-lg" />
+                ) : (
+                  <FiLogOut className="text-lg" />
+                )}
+
+                {isLocationDetecting
+                  ? "Verifying location..."
+                  : isCheckingOut
+                    ? "Checking out..."
+                    : "Check Out"}
+              </button>
+
+              {!canSubmitAttendance && !isLocationDetecting && (
+                <p className="text-center text-xs text-slate-400">
+                  Check-out will be available after your office location is
+                  verified.
+                </p>
+              )}
+            </>
           )}
-
-          <button
-            type="button"
-            onClick={onCheckOut}
-            disabled={
-              isSubmitting ||
-              isLocationDetecting ||
-              !canSubmitAttendance ||
-              !isCheckoutDelayComplete
-            }
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#030708] px-5 py-4 text-base font-bold text-white transition hover:bg-[#202526] focus:outline-none focus:ring-2 focus:ring-[#030708]/30 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {isCheckingOut || isLocationDetecting ? (
-              <FiNavigation className="animate-pulse text-lg" />
-            ) : (
-              <FiLogOut className="text-lg" />
-            )}
-
-            {isLocationDetecting
-              ? "Verifying location..."
-              : isCheckingOut
-                ? "Checking out..."
-                : !isCheckoutDelayComplete
-                  ? "Checkout unavailable"
-                  : "Check Out"}
-          </button>
-
-          {!isCheckoutDelayComplete && (
-            <p className="text-center text-xs text-amber-700">
-              The Check Out button will be enabled when the countdown ends.
-            </p>
-          )}
-
-          {isCheckoutDelayComplete &&
-            !canSubmitAttendance &&
-            !isLocationDetecting && (
-              <p className="text-center text-xs text-slate-400">
-                Check-out will be available after your office location is
-                verified.
-              </p>
-            )}
         </div>
       )}
 
