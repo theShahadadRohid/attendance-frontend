@@ -11,13 +11,13 @@ interface Coordinates {
 
 interface LocationPickerMapProps {
   position: Coordinates;
-  registeredLocation: Coordinates;
+  officeLocation: Coordinates;
   radiusMeters: number;
 }
 
 export default function LocationPickerMap({
   position,
-  registeredLocation,
+  officeLocation,
   radiusMeters,
 }: LocationPickerMapProps) {
   const employeeIcon = useMemo(
@@ -44,7 +44,7 @@ export default function LocationPickerMap({
     <div className="w-full">
       <div className="relative isolate z-0 h-[150px] w-full overflow-hidden rounded-xl sm:h-[180px]">
         <MapContainer
-          key={`${registeredLocation.latitude}-${registeredLocation.longitude}`}
+          key={`${officeLocation.latitude}-${officeLocation.longitude}`}
           center={[position.latitude, position.longitude]}
           zoom={18}
           scrollWheelZoom={false}
@@ -64,7 +64,7 @@ export default function LocationPickerMap({
           />
 
           <Circle
-            center={[registeredLocation.latitude, registeredLocation.longitude]}
+            center={[officeLocation.latitude, officeLocation.longitude]}
             radius={radiusMeters}
             pathOptions={{
               color: "#2563eb",
