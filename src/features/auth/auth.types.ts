@@ -21,6 +21,13 @@ export interface Admin {
   role: string;
 }
 
+export interface HomeLocation {
+  latitude: number;
+  longitude: number;
+}
+
+export type EmploymentType = "office" | "remote";
+
 export interface Employee {
   id: string;
   employeeCode: string;
@@ -28,7 +35,10 @@ export interface Employee {
   designation: string;
   phoneNumber: string;
   officialEmail: string;
+  employmentType: EmploymentType;
+  homeLocation?: HomeLocation;
   mustChangePassword: boolean;
+  department?: string;
 }
 
 export interface AdminLoginResponse extends AuthTokenResponse {
@@ -47,7 +57,4 @@ export interface ApiResponse<T> {
 export type AdminSession = Pick<Admin, "id" | "role"> &
   Partial<Pick<Admin, "fullName" | "email">>;
 
-export type EmployeeSession = Employee & {
-  employmentType?: string;
-  department?: string;
-};
+export type EmployeeSession = Employee;

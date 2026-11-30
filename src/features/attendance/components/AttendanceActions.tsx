@@ -9,10 +9,11 @@ import {
   FiRefreshCw,
 } from "react-icons/fi";
 
-import LocationPickerMap from "../LocationPickerMap";
-import type { Coordinates } from "../utils/geolocation";
 import { MdOutlineLocationOff } from "react-icons/md";
 import { IoIosLock } from "react-icons/io";
+
+import LocationPickerMap from "../LocationPickerMap";
+import type { Coordinates } from "../utils/geolocation";
 
 type LocationStatus =
   | "idle"
@@ -21,6 +22,11 @@ type LocationStatus =
   | "outside"
   | "uncertain"
   | "error";
+
+type RegisteredLocation = {
+  latitude: number;
+  longitude: number;
+};
 
 interface AttendanceActionsProps {
   hasCheckedIn: boolean;
@@ -37,12 +43,11 @@ interface AttendanceActionsProps {
   locationError: string;
   currentLocation: Coordinates | null;
 
-  officeLocation: {
-    latitude: number;
-    longitude: number;
-  };
-
+  officeLocation: RegisteredLocation;
   officeRadiusMeters: number;
+
+  locationLabel: string;
+  locationConfigurationError: string;
 
   onRetryLocation: () => void;
 
@@ -110,6 +115,8 @@ export function AttendanceActions({
   currentLocation,
   officeLocation,
   officeRadiusMeters,
+  locationLabel,
+  locationConfigurationError,
   onRetryLocation,
   showCheckInReason,
   showCheckOutNote,
@@ -129,16 +136,22 @@ export function AttendanceActions({
   const isOutsideOffice = locationStatus === "outside";
   const isLocationUncertain = locationStatus === "uncertain";
   const isLocationError = locationStatus === "error";
+
   const isLocationDetecting =
     locationStatus === "detecting" || isDetectingLocation;
 
-  const canSubmitAttendance = isInsideOffice && !isLocationDetecting;
+  const hasLocationConfigurationError = Boolean(locationConfigurationError);
+
+  const canSubmitAttendance =
+    isInsideOffice && !isLocationDetecting && !hasLocationConfigurationError;
 
   const selectClassName =
     "w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-[#030708] outline-none transition focus:border-[#F40026] focus:ring-2 focus:ring-[#F40026]/10";
 
   const textareaClassName =
     "mt-3 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-[#030708] outline-none transition placeholder:text-slate-400 focus:border-[#F40026] focus:ring-2 focus:ring-[#F40026]/10";
+
+  const locationDescription = `permitted ${officeRadiusMeters}-metre ${locationLabel} area`;
 
   return (
     <div className="space-y-5">
@@ -150,7 +163,7 @@ export function AttendanceActions({
               className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
                 isInsideOffice
                   ? "bg-emerald-100 text-emerald-700"
-                  : isOutsideOffice
+                  : isOutsideOffice || hasLocationConfigurationError
                     ? "bg-red-100 text-red-600"
                     : "bg-slate-100 text-slate-500"
               }`}
@@ -159,7 +172,9 @@ export function AttendanceActions({
                 <FiNavigation className="animate-pulse text-xl" />
               ) : isInsideOffice ? (
                 <FiCheckCircle className="text-xl" />
-              ) : isOutsideOffice || isLocationError ? (
+              ) : isOutsideOffice ||
+                isLocationError ||
+                hasLocationConfigurationError ? (
                 <MdOutlineLocationOff className="text-xl" />
               ) : (
                 <FiMapPin className="text-xl" />
@@ -168,59 +183,66 @@ export function AttendanceActions({
 
             <div className="min-w-0 flex-1">
               <h3 className="text-sm font-bold text-[#030708]">
-                {isLocationDetecting
-                  ? "Detecting your location..."
-                  : isInsideOffice
-                    ? "You are at the office"
-                    : isOutsideOffice
-                      ? "You are outside the office"
-                      : isLocationUncertain
-                        ? "Location accuracy is insufficient"
-                        : isLocationError
-                          ? "Location is turned off"
-                          : "Checking your location"}
+                {hasLocationConfigurationError
+                  ? "Location setup required"
+                  : isLocationDetecting
+                    ? "Detecting your location..."
+                    : isInsideOffice
+                      ? "Your location is verified"
+                      : isOutsideOffice
+                        ? "You are outside the permitted area"
+                        : isLocationUncertain
+                          ? "Location accuracy is insufficient"
+                          : isLocationError
+                            ? "Unable to access your location"
+                            : "Checking your location"}
               </h3>
 
               <p className="mt-1 text-xs leading-5 text-slate-500">
-                {isLocationDetecting
-                  ? "Please wait while we verify your current GPS location."
-                  : isInsideOffice
-                    ? "Your location is within the permitted 50-metre office area."
-                    : isOutsideOffice
-                      ? "Please move to the office location. You are outside of the office location."
-                      : isLocationUncertain
-                        ? "GPS accuracy is low. Please try again."
-                        : isLocationError
-                          ? locationError ||
-                            "Please enable location access in your browser settings to use attendance."
-                          : "Your current location is required for attendance."}
+                {hasLocationConfigurationError
+                  ? locationConfigurationError
+                  : isLocationDetecting
+                    ? "Please wait while we verify your current GPS location."
+                    : isInsideOffice
+                      ? `Your location is within the ${locationDescription}.`
+                      : isOutsideOffice
+                        ? `Please move within the permitted ${officeRadiusMeters}-metre ${locationLabel} area to use attendance.`
+                        : isLocationUncertain
+                          ? "GPS accuracy is insufficient to verify your location. Please try again in an open area."
+                          : isLocationError
+                            ? locationError ||
+                              "Please enable location access in your browser settings to use attendance."
+                            : "Your current GPS location is required for attendance."}
               </p>
 
-              {(isLocationError ||
-                isLocationUncertain ||
-                locationStatus === "idle") && (
-                <button
-                  type="button"
-                  onClick={onRetryLocation}
-                  disabled={isLocationDetecting}
-                  className="mt-3 inline-flex items-center gap-2 text-xs font-bold text-[#F40026] transition hover:text-red-700 disabled:opacity-50"
-                >
-                  <FiRefreshCw />
-                  Enable location / Retry
-                </button>
-              )}
+              {!hasLocationConfigurationError &&
+                (isLocationError ||
+                  isLocationUncertain ||
+                  locationStatus === "idle") && (
+                  <button
+                    type="button"
+                    onClick={onRetryLocation}
+                    disabled={isLocationDetecting}
+                    className="mt-3 inline-flex items-center gap-2 text-xs font-bold text-[#F40026] transition hover:text-red-700 disabled:opacity-50"
+                  >
+                    <FiRefreshCw />
+                    Enable location / Retry
+                  </button>
+                )}
             </div>
           </div>
 
-          {currentLocation && locationStatus !== "error" && (
-            <div className="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-white">
-              <LocationPickerMap
-                position={currentLocation}
-                officeLocation={officeLocation}
-                radiusMeters={officeRadiusMeters}
-              />
-            </div>
-          )}
+          {currentLocation &&
+            locationStatus !== "error" &&
+            !hasLocationConfigurationError && (
+              <div className="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-white">
+                <LocationPickerMap
+                  position={currentLocation}
+                  officeLocation={officeLocation}
+                  radiusMeters={officeRadiusMeters}
+                />
+              </div>
+            )}
         </div>
       )}
 
@@ -299,7 +321,9 @@ export function AttendanceActions({
 
           {!canSubmitAttendance && !isLocationDetecting && (
             <p className="text-center text-xs text-slate-400">
-              Check-in will be available after your office location is verified.
+              {hasLocationConfigurationError
+                ? "Contact your administrator to configure your registered location."
+                : `Check-in will be available after your ${locationLabel} location is verified.`}
             </p>
           )}
         </div>
@@ -413,8 +437,9 @@ export function AttendanceActions({
 
               {!canSubmitAttendance && !isLocationDetecting && (
                 <p className="text-center text-xs text-slate-400">
-                  Check-out will be available after your office location is
-                  verified.
+                  {hasLocationConfigurationError
+                    ? "Contact your administrator to configure your registered location."
+                    : `Check-out will be available after your ${locationLabel} location is verified.`}
                 </p>
               )}
             </>

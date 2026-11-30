@@ -12,15 +12,14 @@ import { useTodayAttendance } from "./hooks/useTodayAttendance";
 import { useAttendanceActions } from "./hooks/useAttendanceActions";
 import { formatDate } from "./utils/attendance-formatters";
 
-const OFFICE_LOCATION = {
+const OFFICE_LOCATION: RegisteredLocation = {
   latitude: 22.359923,
   longitude: 91.82385,
 };
 
-const OFFICE_RADIUS_METERS = 50;
+const OFFICE_RADIUS_METERS = 40;
+const REMOTE_RADIUS_METERS = 25;
 const MINIMUM_CHECKOUT_DELAY_MS = 60 * 60 * 1000;
-
-// type LocationAction = "check-in" | "check-out";
 
 type LocationStatus =
   | "idle"
@@ -30,38 +29,17 @@ type LocationStatus =
   | "uncertain"
   | "error";
 
-// const CHECK_IN_REASONS = [
-//   { value: "Sick issues", label: "Sick issues" },
-//   { value: "Traffic", label: "Traffic" },
-//   { value: "Personal emergency", label: "Personal emergency" },
-//   { value: "Family emergency", label: "Family emergency" },
-//   { value: "Medical emergency", label: "Medical emergency" },
-//   { value: "Others", label: "Others" },
-// ];
+type RegisteredLocation = {
+  latitude: number;
+  longitude: number;
+};
 
-// const CHECK_OUT_REASONS = [
-//   { value: "Project deadline", label: "Project deadline" },
-//   { value: "Urgent task assigned", label: "Urgent task assigned" },
-//   {
-//     value: "Client meeting / communication",
-//     label: "Client meeting / communication",
-//   },
-//   { value: "Additional workload", label: "Additional workload" },
-//   { value: "Team collaboration", label: "Team collaboration" },
-//   { value: "Personal work", label: "Personal work" },
-//   { value: "Others", label: "Others" },
-// ];
-
-function getDistanceMeters(
-  first: Coordinates,
-  second: { latitude: number; longitude: number },
-) {
+function getDistanceMeters(first: Coordinates, second: RegisteredLocation) {
   const earthRadius = 6371000;
 
   const toRadians = (degrees: number) => (degrees * Math.PI) / 180;
 
   const latitudeDifference = toRadians(second.latitude - first.latitude);
-
   const longitudeDifference = toRadians(second.longitude - first.longitude);
 
   const firstLatitude = toRadians(first.latitude);
@@ -78,17 +56,17 @@ function getDistanceMeters(
 
 function getLocationStatus(
   location: Coordinates,
+  registeredLocation: RegisteredLocation,
+  radiusMeters: number,
 ): "inside" | "outside" | "uncertain" {
-  const distance = getDistanceMeters(location, OFFICE_LOCATION);
+  const distance = getDistanceMeters(location, registeredLocation);
   const accuracy = Math.max(0, location.accuracy);
 
-  // Definitely inside when the full accuracy range is within the office radius.
-  if (distance + accuracy <= OFFICE_RADIUS_METERS) {
+  if (distance + accuracy <= radiusMeters) {
     return "inside";
   }
 
-  // Definitely outside when even the closest possible point is beyond the radius.
-  if (distance - accuracy > OFFICE_RADIUS_METERS) {
+  if (distance - accuracy > radiusMeters) {
     return "outside";
   }
 
@@ -104,6 +82,7 @@ function getDhakaMinutes() {
   }).formatToParts(new Date());
 
   const hour = Number(parts.find((part) => part.type === "hour")?.value ?? 0);
+
   const minute = Number(
     parts.find((part) => part.type === "minute")?.value ?? 0,
   );
@@ -113,6 +92,26 @@ function getDhakaMinutes() {
 
 export default function EmployeeDashboardPage() {
   const { employee } = useAuth();
+
+  const isRemoteEmployee = employee?.employmentType === "remote";
+
+  const registeredLocation: RegisteredLocation | null = isRemoteEmployee
+    ? (employee?.homeLocation ?? null)
+    : employee
+      ? OFFICE_LOCATION
+      : null;
+
+  const locationRadiusMeters = isRemoteEmployee
+    ? REMOTE_RADIUS_METERS
+    : OFFICE_RADIUS_METERS;
+
+  const locationLabel = isRemoteEmployee ? "approved home location" : "office";
+
+  const locationConfigurationError = !employee
+    ? "Employee information is unavailable. Please log in again."
+    : isRemoteEmployee && !registeredLocation
+      ? "Your home location has not been configured. Please contact your admin before using attendance."
+      : "";
 
   const [currentTime, setCurrentTime] = useState(() => Date.now());
 
@@ -175,6 +174,14 @@ export default function EmployeeDashboardPage() {
   const requiresCheckoutNote = getDhakaMinutes() > 19 * 60;
 
   const detectLocation = useCallback(async () => {
+    if (!registeredLocation) {
+      setCurrentLocation(null);
+      setLocationStatus("error");
+      setLocationError(locationConfigurationError);
+      setActionError(locationConfigurationError);
+      return;
+    }
+
     try {
       setActionError("");
       setLocationError("");
@@ -184,10 +191,14 @@ export default function EmployeeDashboardPage() {
       const location = await getCurrentLocation();
 
       setCurrentLocation(location);
-      setLocationStatus(getLocationStatus(location));
+
+      setLocationStatus(
+        getLocationStatus(location, registeredLocation, locationRadiusMeters),
+      );
     } catch (error) {
       setCurrentLocation(null);
       setLocationStatus("error");
+
       setLocationError(
         error instanceof Error
           ? error.message
@@ -196,10 +207,9 @@ export default function EmployeeDashboardPage() {
     } finally {
       setIsDetectingLocation(false);
     }
-  }, []);
+  }, [registeredLocation, locationRadiusMeters, locationConfigurationError]);
 
-  // Automatically request location once today's attendance has loaded.
-  // If the employee has already checked in, this initial detection is for checkout.
+  // Automatically detect location after today's attendance loads.
   useEffect(() => {
     if (isLoading || isError || !todayData || initialDetectionStarted.current) {
       return;
@@ -208,6 +218,28 @@ export default function EmployeeDashboardPage() {
     initialDetectionStarted.current = true;
     void detectLocation();
   }, [isLoading, isError, todayData, detectLocation]);
+
+  // Clear old GPS results if the employee's registered location changes.
+  const registeredLocationKey = registeredLocation
+    ? `${registeredLocation.latitude},${registeredLocation.longitude},${locationRadiusMeters}`
+    : "unconfigured";
+
+  const previousLocationKey = useRef(registeredLocationKey);
+
+  useEffect(() => {
+    if (previousLocationKey.current === registeredLocationKey) {
+      return;
+    }
+
+    previousLocationKey.current = registeredLocationKey;
+
+    setCurrentLocation(null);
+    setLocationStatus("idle");
+    setLocationError("");
+    setActionError("");
+
+    initialDetectionStarted.current = false;
+  }, [registeredLocationKey]);
 
   const { checkInMutation, checkOutMutation, isSubmitting } =
     useAttendanceActions({
@@ -228,7 +260,6 @@ export default function EmployeeDashboardPage() {
         setCurrentLocation(null);
         setLocationStatus("idle");
 
-        // Refresh attendance to start the checkout countdown.
         void refetch();
       },
 
@@ -242,31 +273,45 @@ export default function EmployeeDashboardPage() {
     });
 
   async function verifyFreshLocation(): Promise<Coordinates | null> {
+    if (!registeredLocation) {
+      setCurrentLocation(null);
+      setLocationStatus("error");
+      setLocationError(locationConfigurationError);
+      setActionError(locationConfigurationError);
+      return null;
+    }
+
     try {
       setActionError("");
       setLocationError("");
       setLocationStatus("detecting");
       setIsDetectingLocation(true);
 
-      // Always request a fresh reading before submitting attendance.
       const location = await getCurrentLocation();
 
       setCurrentLocation(location);
 
-      const status = getLocationStatus(location);
+      const status = getLocationStatus(
+        location,
+        registeredLocation,
+        locationRadiusMeters,
+      );
+
       setLocationStatus(status);
 
       if (status === "outside") {
         setActionError(
-          "Sorry, you are outside the office location. You must be within the 50-metre office area.",
+          `You are outside your registered ${locationLabel}. You must be within ${locationRadiusMeters} metres.`,
         );
+
         return null;
       }
 
       if (status === "uncertain") {
         setActionError(
-          "Your GPS accuracy is not sufficient to verify your office location. Please move to an open area and try again.",
+          "Your GPS accuracy is insufficient to verify your location. Please move to an open area and try again.",
         );
+
         return null;
       }
 
@@ -330,7 +375,6 @@ export default function EmployeeDashboardPage() {
   async function handleCheckOut() {
     setActionError("");
 
-    // Frontend guard for the minimum one-hour attendance period.
     // Backend validation remains authoritative.
     if (!isCheckoutDelayComplete) {
       setActionError(
@@ -451,8 +495,10 @@ export default function EmployeeDashboardPage() {
               locationStatus={locationStatus}
               locationError={locationError}
               currentLocation={currentLocation}
-              officeLocation={OFFICE_LOCATION}
-              officeRadiusMeters={OFFICE_RADIUS_METERS}
+              officeLocation={registeredLocation ?? OFFICE_LOCATION}
+              officeRadiusMeters={locationRadiusMeters}
+              locationLabel={locationLabel}
+              locationConfigurationError={locationConfigurationError}
               onRetryLocation={detectLocation}
               showCheckInReason={showCheckInReason || isLateCheckIn}
               showCheckOutNote={showCheckOutNote || requiresCheckoutNote}

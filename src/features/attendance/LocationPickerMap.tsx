@@ -1,6 +1,12 @@
 import { useMemo } from "react";
 import L from "leaflet";
-import { MapContainer, TileLayer, Marker, Circle } from "react-leaflet";
+import {
+  MapContainer,
+  TileLayer,
+  Marker,
+  Circle,
+  ZoomControl,
+} from "react-leaflet";
 
 import "leaflet/dist/leaflet.css";
 
@@ -42,7 +48,7 @@ export default function LocationPickerMap({
 
   return (
     <div className="w-full">
-      <div className="relative isolate z-0 h-[150px] w-full overflow-hidden rounded-xl sm:h-[180px]">
+      <div className="relative isolate z-0 h-[150px] w-full overflow-hidden rounded-xl min-[1440px]:h-[280px] min-[1440px]:rounded-2xl">
         <MapContainer
           key={`${officeLocation.latitude}-${officeLocation.longitude}`}
           center={[position.latitude, position.longitude]}
@@ -78,6 +84,8 @@ export default function LocationPickerMap({
             icon={employeeIcon}
             interactive={false}
           />
+
+          <ZoomControl position="topright" />
         </MapContainer>
       </div>
     </div>
