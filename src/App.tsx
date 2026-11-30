@@ -21,6 +21,7 @@ import EmployeeDetailsPage from "./features/employee/EmployeeDetailsPage";
 
 import ScheduleManagementPage from "./features/schedule/ScheduleManagementPage";
 import PasswordResetRequestsPage from "./features/auth/PasswordResetRequestsPage";
+import AdminLocationsMap from "./features/locations/components/AdminLocationsMap";
 
 function PlaceholderPage({ title }: { title: string }) {
   return (
@@ -143,6 +144,8 @@ function App() {
           <Route path="dashboard" element={<AdminDashboardPage />} />
 
           <Route path="employees" element={<EmployeeManagementPage />} />
+
+          <Route path="locations" element={<AdminLocationsMap />} />
 
           <Route
             path="employees/:employeeId"

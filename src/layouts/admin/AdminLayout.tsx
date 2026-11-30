@@ -3,7 +3,12 @@ import { NavLink, Outlet, useNavigate } from "react-router-dom";
 
 import { useAuth } from "../../features/auth/useAuth";
 import leadLogo from "../../assets/lead.png";
-import { LuCalendarDays, LuKeyRound, LuLayoutDashboard } from "react-icons/lu";
+import {
+  LuCalendarDays,
+  LuKeyRound,
+  LuLayoutDashboard,
+  LuMapPin,
+} from "react-icons/lu";
 import { FaRegUser } from "react-icons/fa6";
 import { BiChevronRight, BiLogOut, BiMenu, BiX } from "react-icons/bi";
 import { TbCalendarClock, TbEyeCog } from "react-icons/tb";
@@ -26,6 +31,11 @@ const navigation = [
         name: "Employees",
         path: "/admin/employees",
         icon: FaRegUser,
+      },
+      {
+        name: "Locations",
+        path: "/admin/locations",
+        icon: LuMapPin,
       },
       {
         name: "Attendance",
@@ -74,7 +84,6 @@ export default function AdminLayout() {
 
   const sidebarContent = (
     <>
-      {/* Brand */}
       <div className="flex h-20 shrink-0 items-center gap-3 border-b border-white/10 px-5">
         <div className="flex h-10 w-10 items-center justify-center rounded-xl">
           <img src={leadLogo} alt="" />
@@ -90,7 +99,6 @@ export default function AdminLayout() {
         </div>
       </div>
 
-      {/* Navigation */}
       <div className="flex-1 overflow-y-auto px-3 py-6">
         {navigation.map((section) => (
           <div key={section.label} className="mb-7 last:mb-0">
@@ -106,7 +114,10 @@ export default function AdminLayout() {
                   <NavLink
                     key={item.path}
                     to={item.path}
-                    end={item.path === "/admin/attendance"}
+                    end={
+                      item.path === "/admin/attendance" ||
+                      item.path === "/admin/locations"
+                    }
                     onClick={closeMobileMenu}
                     className={({ isActive }) =>
                       [
@@ -119,9 +130,7 @@ export default function AdminLayout() {
                     }
                   >
                     <Icon size={18} className="shrink-0" strokeWidth={1.8} />
-
                     <span className="min-w-0 flex-1">{item.name}</span>
-
                     <BiChevronRight
                       size={16}
                       className="shrink-0 opacity-0 transition group-hover:opacity-60"
@@ -134,7 +143,6 @@ export default function AdminLayout() {
         ))}
       </div>
 
-      {/* Sign out */}
       <div className="shrink-0 border-t border-white/10 p-3">
         <button
           type="button"
@@ -152,12 +160,10 @@ export default function AdminLayout() {
 
   return (
     <div className="min-h-screen bg-[#F7F7F8] text-[#030708]">
-      {/* Desktop sidebar */}
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col bg-[#030708] lg:flex">
         {sidebarContent}
       </aside>
 
-      {/* Mobile sidebar */}
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-50 lg:hidden">
           <button
@@ -185,9 +191,7 @@ export default function AdminLayout() {
         </div>
       )}
 
-      {/* Main area */}
       <div className="min-h-screen lg:pl-64">
-        {/* Topbar */}
         <header className="sticky top-0 z-20 flex h-[72px] items-center justify-between border-b border-slate-200 bg-white px-4 sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-3">
             <button
@@ -211,7 +215,6 @@ export default function AdminLayout() {
             </div>
           </div>
 
-          {/* Admin profile */}
           <div className="flex shrink-0 items-center gap-3">
             <div className="hidden text-right sm:block">
               <p className="text-[13px] font-semibold text-[#030708]">
@@ -228,7 +231,6 @@ export default function AdminLayout() {
           </div>
         </header>
 
-        {/* Page content */}
         <main className="min-h-[calc(100vh-72px)] w-full p-4 sm:p-6 lg:p-8">
           <Outlet />
         </main>
