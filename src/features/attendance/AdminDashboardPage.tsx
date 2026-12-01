@@ -1,8 +1,10 @@
-import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { FaCalendarDays } from "react-icons/fa6";
 import { BiUserX } from "react-icons/bi";
 import { FiClock, FiRefreshCw } from "react-icons/fi";
+
+import { useContext, useState } from "react";
+import { AuthContext } from "../auth/auth.context";
 
 import { adminApi } from "../../lib/api";
 import { getErrorMessage } from "../../utils/getErrorMessage";
@@ -23,13 +25,20 @@ import {
 
 export default function AdminDashboardPage() {
   const [date, setDate] = useState(getLocalDateString);
+  const auth = useContext(AuthContext);
+  const organizationId = auth?.activeOrganizationId ?? null;
 
   // Dashboard summary query
   const dashboardQuery = useQuery({
-    queryKey: ["admin-dashboard", date],
+    queryKey: ["admin-dashboard", organizationId, date],
+    enabled: Boolean(organizationId),
     queryFn: async () => {
+      if (!organizationId) {
+        throw new Error("No active organization selected.");
+      }
+
       const response = await adminApi.get<ApiResponse<DashboardData>>(
-        "/attendance/dashboard",
+        `/organizations/${organizationId}/attendance/dashboard`,
         { params: { date } },
       );
 
@@ -39,6 +48,7 @@ export default function AdminDashboardPage() {
 
   // Attendance records query
   const attendanceQuery = useAdminAttendanceRecords({
+    organizationId,
     date,
     status: "",
     search: "",

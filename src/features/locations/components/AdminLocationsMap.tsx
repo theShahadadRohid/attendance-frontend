@@ -1,4 +1,4 @@
-import { useMemo, useState, useEffect } from "react";
+import { useContext, useMemo, useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import L from "leaflet";
 import {
@@ -10,6 +10,7 @@ import {
   useMap,
 } from "react-leaflet";
 
+import { AuthContext } from "../../auth/auth.context";
 import { adminApi } from "../../../lib/api";
 
 import "leaflet/dist/leaflet.css";
@@ -86,18 +87,24 @@ function isValidHomeLocation(
   );
 }
 
-async function fetchAllEmployees(includeInactive: boolean) {
+async function fetchAllEmployees(
+  organizationId: string,
+  includeInactive: boolean,
+) {
   const employees: EmployeeRecord[] = [];
   let skip = 0;
 
   while (true) {
-    const response = await adminApi.get("/employees", {
-      params: {
-        includeInactive,
-        limit: PAGE_SIZE,
-        skip,
+    const response = await adminApi.get(
+      `/organizations/${organizationId}/employees`,
+      {
+        params: {
+          includeInactive,
+          limit: PAGE_SIZE,
+          skip,
+        },
       },
-    });
+    );
 
     const page = extractEmployees(response.data);
 
@@ -128,6 +135,7 @@ function MapAutoFit({ locations }: { locations: Array<[number, number]> }) {
     }
 
     const bounds = L.latLngBounds(locations);
+
     map.fitBounds(bounds, {
       padding: [45, 45],
       maxZoom: 17,
@@ -138,6 +146,9 @@ function MapAutoFit({ locations }: { locations: Array<[number, number]> }) {
 }
 
 export default function AdminLocationsMap() {
+  const auth = useContext(AuthContext);
+  const organizationId = auth?.activeOrganizationId ?? null;
+
   const [includeInactive, setIncludeInactive] = useState(false);
 
   const {
@@ -148,8 +159,15 @@ export default function AdminLocationsMap() {
     refetch,
     isFetching,
   } = useQuery({
-    queryKey: ["admin-location-employees", includeInactive],
-    queryFn: () => fetchAllEmployees(includeInactive),
+    queryKey: ["admin-location-employees", organizationId, includeInactive],
+    enabled: Boolean(organizationId),
+    queryFn: () => {
+      if (!organizationId) {
+        throw new Error("No organization selected.");
+      }
+
+      return fetchAllEmployees(organizationId, includeInactive);
+    },
   });
 
   const remoteEmployees = useMemo<MapEmployee[]>(() => {
@@ -234,6 +252,21 @@ export default function AdminLocationsMap() {
     error instanceof Error
       ? error.message
       : "Unable to load employee locations.";
+
+  if (!organizationId) {
+    return (
+      <div className="flex min-h-[400px] items-center justify-center rounded-2xl border border-slate-200 bg-white p-6 text-center">
+        <div>
+          <h2 className="text-lg font-bold text-slate-900">
+            No organization selected
+          </h2>
+          <p className="mt-2 text-sm text-slate-500">
+            Select an organization to view its registered employee locations.
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   if (isLoading) {
     return (

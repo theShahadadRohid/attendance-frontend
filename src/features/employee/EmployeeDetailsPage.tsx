@@ -1,4 +1,10 @@
-import { useState, type FormEvent, type ComponentType } from "react";
+import {
+  useContext,
+  useState,
+  type FormEvent,
+  type ComponentType,
+} from "react";
+import { AuthContext } from "../auth/auth.context";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
 import {
@@ -125,6 +131,9 @@ export default function EmployeeDetailsPage() {
   const { employeeId } = useParams<{ employeeId: string }>();
   const queryClient = useQueryClient();
 
+  const auth = useContext(AuthContext);
+  const organizationId = auth?.activeOrganizationId ?? null;
+
   const [isEditing, setIsEditing] = useState(false);
   const [form, setForm] = useState<UpdateEmployeeInput | null>(null);
   const [updateError, setUpdateError] = useState("");
@@ -136,21 +145,29 @@ export default function EmployeeDetailsPage() {
     error,
     refetch,
   } = useQuery({
-    queryKey: ["admin-employee", employeeId],
+    queryKey: ["admin-employee", organizationId, employeeId],
     queryFn: async () => {
+      if (!organizationId || !employeeId) {
+        throw new Error("Organization or employee not selected.");
+      }
+
       const response = await adminApi.get<EmployeeResponse>(
-        `/employees/${employeeId}`,
+        `/organizations/${organizationId}/employees/${employeeId}`,
       );
 
       return response.data.data.employee;
     },
-    enabled: Boolean(employeeId),
+    enabled: Boolean(organizationId && employeeId),
   });
 
   const updateMutation = useMutation({
     mutationFn: async (input: Record<string, unknown>) => {
+      if (!organizationId || !employeeId) {
+        throw new Error("Organization or employee not selected.");
+      }
+
       const response = await adminApi.patch<EmployeeResponse>(
-        `/employees/${employeeId}`,
+        `/organizations/${organizationId}/employees/${employeeId}`,
         input,
       );
 
@@ -158,11 +175,11 @@ export default function EmployeeDetailsPage() {
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({
-        queryKey: ["admin-employee", employeeId],
+        queryKey: ["admin-employee", organizationId, employeeId],
       });
 
       await queryClient.invalidateQueries({
-        queryKey: ["admin-employees"],
+        queryKey: ["admin-employees", organizationId],
       });
 
       setIsEditing(false);
@@ -228,6 +245,11 @@ export default function EmployeeDetailsPage() {
 
     if (!form) return;
 
+    if (!organizationId || !employeeId) {
+      setUpdateError("Please select an organization first.");
+      return;
+    }
+
     const payload: Record<string, unknown> = {
       fullName: form.fullName.trim(),
       designation: form.designation.trim(),
@@ -278,6 +300,19 @@ export default function EmployeeDetailsPage() {
     if (updateError) {
       setUpdateError("");
     }
+  }
+
+  if (!organizationId) {
+    return (
+      <div className="rounded-xl border border-slate-200 bg-white p-6 text-center">
+        <h2 className="text-sm font-semibold text-[#030708]">
+          No organization selected
+        </h2>
+        <p className="mt-1 text-sm text-slate-500">
+          Select an organization to view employee details.
+        </p>
+      </div>
+    );
   }
 
   if (isLoading) {

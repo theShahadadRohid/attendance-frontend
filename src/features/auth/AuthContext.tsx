@@ -19,16 +19,9 @@ import type {
   ApiResponse,
   AdminSession,
   EmployeeSession,
-  Admin,
 } from "./auth.types";
 
-// type AdminSession = Pick<Admin, "id" | "role"> &
-//   Partial<Pick<Admin, "fullName" | "email">>;
-
-// type EmployeeSession = Employee & {
-//   employmentType?: string;
-//   department?: string;
-// };
+const ADMIN_ORGANIZATION_KEY = "attendance_active_organization_id";
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [admin, setAdmin] = useState<AdminSession | null>(null);
@@ -47,14 +40,42 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (adminToken) {
         tasks.push(
           adminApi
-            .get<ApiResponse<Pick<Admin, "id" | "role">>>("/auth/me")
+            .get<ApiResponse<AdminSession>>("/auth/me")
             .then(({ data }) => {
-              if (!cancelled) {
-                setAdmin(data.data);
+              if (cancelled) return;
+
+              const session = data.data;
+              const savedOrganizationId = localStorage.getItem(
+                ADMIN_ORGANIZATION_KEY,
+              );
+
+              const savedOrganizationIsValid =
+                savedOrganizationId !== null &&
+                session.organizations.some(
+                  (organization) => organization.id === savedOrganizationId,
+                );
+
+              const activeOrganizationId =
+                session.activeOrganizationId ??
+                (savedOrganizationIsValid ? savedOrganizationId : null);
+
+              if (activeOrganizationId) {
+                localStorage.setItem(
+                  ADMIN_ORGANIZATION_KEY,
+                  activeOrganizationId,
+                );
+              } else {
+                localStorage.removeItem(ADMIN_ORGANIZATION_KEY);
               }
+
+              setAdmin({
+                ...session,
+                activeOrganizationId,
+              });
             })
             .catch(() => {
               logoutAdminRequest();
+              localStorage.removeItem(ADMIN_ORGANIZATION_KEY);
             }),
         );
       }
@@ -92,22 +113,55 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const result = await loginAdminRequest(input);
 
     logoutEmployeeRequest();
-
-    setAdmin(result.admin);
     setEmployee(null);
+
+    const activeOrganizationId = result.activeOrganizationId;
+
+    if (activeOrganizationId) {
+      localStorage.setItem(ADMIN_ORGANIZATION_KEY, activeOrganizationId);
+    } else {
+      localStorage.removeItem(ADMIN_ORGANIZATION_KEY);
+    }
+
+    setAdmin({
+      ...result.admin,
+      organizations: result.organizations,
+      activeOrganizationId,
+    });
   }, []);
 
   const loginEmployee = useCallback(async (input: EmployeeLoginInput) => {
     const result = await loginEmployeeRequest(input);
 
     logoutAdminRequest();
+    localStorage.removeItem(ADMIN_ORGANIZATION_KEY);
 
     setEmployee(result.employee);
     setAdmin(null);
   }, []);
 
+  const selectOrganization = useCallback((organizationId: string) => {
+    setAdmin((currentAdmin) => {
+      if (!currentAdmin) return currentAdmin;
+
+      const hasAccess = currentAdmin.organizations.some(
+        (organization) => organization.id === organizationId,
+      );
+
+      if (!hasAccess) return currentAdmin;
+
+      localStorage.setItem(ADMIN_ORGANIZATION_KEY, organizationId);
+
+      return {
+        ...currentAdmin,
+        activeOrganizationId: organizationId,
+      };
+    });
+  }, []);
+
   const logoutAdmin = useCallback(() => {
     logoutAdminRequest();
+    localStorage.removeItem(ADMIN_ORGANIZATION_KEY);
     setAdmin(null);
   }, []);
 
@@ -121,9 +175,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       value={{
         admin,
         employee,
+        activeOrganizationId: admin?.activeOrganizationId ?? null,
         isInitializing,
         loginAdmin,
         loginEmployee,
+        selectOrganization,
         logoutAdmin,
         logoutEmployee,
       }}

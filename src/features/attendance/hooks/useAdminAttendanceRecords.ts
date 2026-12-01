@@ -6,6 +6,7 @@ import type {
 } from "../types/attendance.types";
 
 interface UseAdminAttendanceRecordsOptions {
+  organizationId: string | null;
   date: string;
   status: string;
   search: string;
@@ -13,16 +14,22 @@ interface UseAdminAttendanceRecordsOptions {
 }
 
 export function useAdminAttendanceRecords({
+  organizationId,
   date,
   status,
   search,
   page,
 }: UseAdminAttendanceRecordsOptions) {
   return useQuery({
-    queryKey: ["admin-attendance", date, status, search, page],
+    queryKey: ["admin-attendance", organizationId, date, status, search, page],
+    enabled: Boolean(organizationId),
     queryFn: async () => {
+      if (!organizationId) {
+        throw new Error("No active organization selected.");
+      }
+
       const response = await adminApi.get<ApiResponse<AttendanceRecordsData>>(
-        "/attendance/records",
+        `/organizations/${organizationId}/attendance/records`,
         {
           params: {
             date,

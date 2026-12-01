@@ -1,4 +1,5 @@
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useContext, useState, type FormEvent, type ReactNode } from "react";
+import { AuthContext } from "../auth/auth.context";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import axios from "axios";
@@ -115,6 +116,9 @@ function getInitials(name: string) {
 export default function EmployeeManagementPage() {
   const queryClient = useQueryClient();
 
+  const auth = useContext(AuthContext);
+  const organizationId = auth?.activeOrganizationId ?? null;
+
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("active");
   const [skip, setSkip] = useState(0);
@@ -126,15 +130,23 @@ export default function EmployeeManagementPage() {
   const [formError, setFormError] = useState("");
 
   const employeesQuery = useQuery({
-    queryKey: ["admin-employees", statusFilter, skip],
+    queryKey: ["admin-employees", organizationId, statusFilter, skip],
+    enabled: Boolean(organizationId),
     queryFn: async () => {
-      const response = await adminApi.get<EmployeeListResponse>("/employees", {
-        params: {
-          includeInactive: statusFilter !== "active",
-          limit: PAGE_SIZE,
-          skip,
+      if (!organizationId) {
+        throw new Error("No organization selected.");
+      }
+
+      const response = await adminApi.get<EmployeeListResponse>(
+        `/organizations/${organizationId}/employees`,
+        {
+          params: {
+            includeInactive: statusFilter !== "active",
+            limit: PAGE_SIZE,
+            skip,
+          },
         },
-      });
+      );
 
       return response.data.data;
     },
@@ -142,6 +154,10 @@ export default function EmployeeManagementPage() {
 
   const createEmployeeMutation = useMutation({
     mutationFn: async (input: EmployeeForm) => {
+      if (!organizationId) {
+        throw new Error("Please select an organization first.");
+      }
+
       const payload = {
         employeeCode: input.employeeCode.trim().toUpperCase(),
         fullName: input.fullName.trim(),
@@ -164,7 +180,7 @@ export default function EmployeeManagementPage() {
       };
 
       const response = await adminApi.post<CreateEmployeeResponse>(
-        "/employees",
+        `/organizations/${organizationId}/employees`,
         payload,
       );
 
@@ -181,7 +197,7 @@ export default function EmployeeManagementPage() {
       setShowConfirmPassword(false);
 
       await queryClient.invalidateQueries({
-        queryKey: ["admin-employees"],
+        queryKey: ["admin-employees", organizationId],
       });
     },
   });
@@ -241,6 +257,11 @@ export default function EmployeeManagementPage() {
   function handleCreateEmployee(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setFormError("");
+
+    if (!organizationId) {
+      setFormError("Please select an organization first.");
+      return;
+    }
 
     if (form.employmentType === "remote") {
       if (form.homeLatitude.trim() === "" || form.homeLongitude.trim() === "") {
@@ -319,7 +340,8 @@ export default function EmployeeManagementPage() {
             setFormError("");
             createEmployeeMutation.reset();
           }}
-          className="inline-flex h-10 items-center justify-center gap-2 self-start rounded-lg bg-[#F40026] px-4 text-sm font-semibold text-white transition hover:bg-red-700 sm:self-auto"
+          disabled={!organizationId}
+          className="inline-flex h-10 items-center justify-center gap-2 self-start rounded-lg bg-[#F40026] px-4 text-sm font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50 sm:self-auto"
         >
           {showForm ? <BiX size={18} /> : <BiPlus size={18} />}
           {showForm ? "Close Form" : "Add Employee"}
@@ -327,7 +349,7 @@ export default function EmployeeManagementPage() {
       </div>
 
       {/* Create employee form */}
-      {showForm && (
+      {showForm && organizationId && (
         <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
           <div className="border-b border-slate-200 px-5 py-4 sm:px-6">
             <h2 className="font-semibold text-[#030708]">Create Employee</h2>
@@ -612,7 +634,7 @@ export default function EmployeeManagementPage() {
 
               <button
                 type="submit"
-                disabled={createEmployeeMutation.isPending}
+                disabled={!organizationId || createEmployeeMutation.isPending}
                 className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-[#F40026] px-5 text-sm font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {createEmployeeMutation.isPending && (
@@ -670,7 +692,7 @@ export default function EmployeeManagementPage() {
             <button
               type="button"
               onClick={() => void employeesQuery.refetch()}
-              disabled={employeesQuery.isFetching}
+              disabled={!organizationId || employeesQuery.isFetching}
               aria-label="Refresh employees"
               className="flex h-10 items-center justify-center rounded-lg border border-slate-200 px-3 text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
             >
@@ -682,7 +704,16 @@ export default function EmployeeManagementPage() {
           </div>
         </div>
 
-        {employeesQuery.isLoading ? (
+        {!organizationId ? (
+          <div className="px-4 py-16 text-center">
+            <p className="font-semibold text-[#030708]">
+              No organization selected
+            </p>
+            <p className="mt-1 text-sm text-slate-500">
+              Select an organization to view and manage employees.
+            </p>
+          </div>
+        ) : employeesQuery.isLoading ? (
           <div className="flex flex-col items-center justify-center px-4 py-16">
             <FiRefreshCw size={23} className="animate-spin text-[#F40026]" />
             <p className="mt-3 text-sm font-medium text-slate-600">

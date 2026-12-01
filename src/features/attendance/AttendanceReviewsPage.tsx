@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useContext, useState } from "react";
+import { AuthContext } from "../auth/auth.context";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   FiAlertCircle,
@@ -114,14 +115,22 @@ function getInitials(name?: string) {
 export default function AttendanceReviewsPage() {
   const queryClient = useQueryClient();
 
+  const auth = useContext(AuthContext);
+  const organizationId = auth?.activeOrganizationId ?? null;
+
   const [date, setDate] = useState("");
   const [page, setPage] = useState(1);
 
   const { data, isLoading, isFetching, isError, error, refetch } = useQuery({
-    queryKey: ["attendance-reviews", date, page],
+    queryKey: ["attendance-reviews", organizationId, date, page],
+    enabled: Boolean(organizationId),
     queryFn: async () => {
+      if (!organizationId) {
+        throw new Error("No active organization selected.");
+      }
+
       const response = await adminApi.get<ReviewQueueResponse>(
-        "/attendance/reviews",
+        `/organizations/${organizationId}/attendance/reviews`,
         {
           params: {
             ...(date && { date }),
@@ -137,7 +146,13 @@ export default function AttendanceReviewsPage() {
 
   const reviewMutation = useMutation({
     mutationFn: async (attendanceId: string) => {
-      await adminApi.patch(`/attendance/${attendanceId}/review`);
+      if (!organizationId) {
+        throw new Error("No active organization selected.");
+      }
+
+      await adminApi.patch(
+        `/organizations/${organizationId}/attendance/${attendanceId}/review`,
+      );
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({

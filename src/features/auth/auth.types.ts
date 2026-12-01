@@ -21,6 +21,14 @@ export interface Admin {
   role: string;
 }
 
+export interface AdminOrganizationContext {
+  id: string;
+  name: string;
+  slug: string;
+  role: "owner" | "admin" | "moderator";
+  permissions: string[];
+}
+
 export interface HomeLocation {
   latitude: number;
   longitude: number;
@@ -43,6 +51,8 @@ export interface Employee {
 
 export interface AdminLoginResponse extends AuthTokenResponse {
   admin: Admin;
+  organizations: AdminOrganizationContext[];
+  activeOrganizationId: string | null;
 }
 
 export interface EmployeeLoginResponse extends AuthTokenResponse {
@@ -55,6 +65,9 @@ export interface ApiResponse<T> {
 }
 
 export type AdminSession = Pick<Admin, "id" | "role"> &
-  Partial<Pick<Admin, "fullName" | "email">>;
+  Partial<Pick<Admin, "fullName" | "email">> & {
+    organizations: AdminOrganizationContext[];
+    activeOrganizationId: string | null;
+  };
 
 export type EmployeeSession = Employee;
