@@ -27,6 +27,11 @@ function createApiClient(tokenKey: string) {
   return api;
 }
 
+// Organization admin authentication
 export const adminApi = createApiClient("attendance_admin_token");
 
+// Employee authentication
 export const employeeApi = createApiClient("attendance_employee_token");
+
+// Platform owner, admin and support authentication
+export const platformApi = createApiClient("attendance_platform_token");
