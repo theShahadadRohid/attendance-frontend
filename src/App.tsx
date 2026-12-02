@@ -30,6 +30,7 @@ import { PlatformGuestRoute } from "./features/platform-auth/PlatformGuestRoute"
 import PlatformDashboardPage from "./features/platform/dashboard/PlatformDashboardPage";
 import PlatformOrganizationsPage from "./features/platform/organizations/PlatformOrganizationsPage";
 import CreatePlatformOrganizationPage from "./features/platform/organizations/CreatePlatformOrganizationPage";
+import PlatformOrganizationDetailsPage from "./features/platform/organizations/PlatformOrganizationDetailsPage";
 
 function PlaceholderPage({ title }: { title: string }) {
   return (
@@ -158,6 +159,11 @@ function App() {
             <Route
               path="organizations/new"
               element={<CreatePlatformOrganizationPage />}
+            />
+
+            <Route
+              path="organizations/:id"
+              element={<PlatformOrganizationDetailsPage />}
             />
 
             <Route
