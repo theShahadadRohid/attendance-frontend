@@ -8,6 +8,7 @@ import {
   FiMenu,
   FiX,
   FiShield,
+  FiUser,
 } from "react-icons/fi";
 
 import { usePlatformAuth } from "../../features/platform-auth/usePlatformAuth";
@@ -27,6 +28,11 @@ const navigation = [
     label: "Platform Users",
     path: "/platform/users",
     icon: FiUsers,
+  },
+  {
+    label: "My Account",
+    path: "/platform/account",
+    icon: FiUser,
   },
 ];
 
@@ -59,7 +65,6 @@ export default function PlatformLayout() {
 
   return (
     <div className="min-h-screen bg-slate-50">
-      {/* Mobile overlay */}
       {isMobileMenuOpen && (
         <button
           type="button"
@@ -69,14 +74,12 @@ export default function PlatformLayout() {
         />
       )}
 
-      {/* Sidebar */}
       <aside
         className={[
           "fixed inset-y-0 left-0 z-50 flex w-[280px] max-w-[85vw] flex-col border-r border-slate-200 bg-white transition-transform duration-300 ease-in-out lg:w-64 lg:translate-x-0",
           isMobileMenuOpen ? "translate-x-0" : "-translate-x-full",
         ].join(" ")}
       >
-        {/* Brand */}
         <div className="flex h-16 shrink-0 items-center justify-between border-b border-slate-200 px-5 sm:px-6">
           <div className="flex items-center gap-3">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-red-600 text-sm font-bold text-white">
@@ -92,7 +95,6 @@ export default function PlatformLayout() {
             </div>
           </div>
 
-          {/* Mobile close button */}
           <button
             type="button"
             onClick={closeMobileMenu}
@@ -103,7 +105,6 @@ export default function PlatformLayout() {
           </button>
         </div>
 
-        {/* Navigation */}
         <div className="flex-1 overflow-y-auto px-4 py-6">
           <p className="mb-3 px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400">
             Platform
@@ -136,7 +137,6 @@ export default function PlatformLayout() {
           </nav>
         </div>
 
-        {/* User account and logout */}
         <div className="shrink-0 border-t border-slate-200 p-4">
           <div className="mb-4 flex min-w-0 items-center gap-3 px-2">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-red-50 text-sm font-bold text-red-600">
@@ -167,12 +167,9 @@ export default function PlatformLayout() {
         </div>
       </aside>
 
-      {/* Main content */}
       <div className="flex min-h-screen min-w-0 flex-col lg:pl-64">
-        {/* Header */}
         <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-3">
-            {/* Mobile menu button */}
             <button
               type="button"
               onClick={() => setIsMobileMenuOpen(true)}
@@ -195,7 +192,6 @@ export default function PlatformLayout() {
             </div>
           </div>
 
-          {/* Account information */}
           <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <div className="hidden min-w-0 text-right sm:block">
               <p className="max-w-[180px] truncate text-xs font-medium text-slate-700 md:max-w-[240px]">
@@ -211,7 +207,6 @@ export default function PlatformLayout() {
           </div>
         </header>
 
-        {/* Page content */}
         <main className="w-full min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
           <Outlet />
         </main>
