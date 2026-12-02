@@ -9,7 +9,13 @@ export default defineConfig({
     tailwindcss(),
 
     VitePWA({
-      registerType: "prompt",
+      registerType: "autoUpdate",
+
+      workbox: {
+        clientsClaim: true,
+        skipWaiting: true,
+        cleanupOutdatedCaches: true,
+      },
 
       manifest: {
         name: "Lead Bangladesh Attendance",
@@ -36,12 +42,6 @@ export default defineConfig({
             type: "image/png",
             purpose: "any",
           },
-          // {
-          //   src: "/icons/512_512.png",
-          //   sizes: "512x512",
-          //   type: "image/png",
-          //   purpose: "any maskable",
-          // },
         ],
       },
     }),
