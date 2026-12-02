@@ -56,9 +56,7 @@ export default function AdminDashboardPage() {
   });
 
   const dashboard = dashboardQuery.data;
-  const attendanceRecords = [
-    ...(attendanceQuery.data?.records ?? []),
-  ].reverse();
+  const attendanceRecords = attendanceQuery.data?.records ?? [];
   const attendancePagination = attendanceQuery.data?.pagination;
 
   const formattedDate = dashboard ? formatDashboardDate(dashboard.date) : "";
@@ -169,6 +167,64 @@ export default function AdminDashboardPage() {
             </div>
 
             <DashboardSummaryCards summary={dashboard.summary} />
+
+            {dashboard.attendanceDayComplete &&
+              dashboard.topAttendanceEmployees.length > 0 && (
+                <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50/50 p-5">
+                  <div className="mb-4">
+                    <h3 className="text-base font-bold text-[#030708]">
+                      Top 3 — Longest Time in Office
+                    </h3>
+                    <p className="mt-1 text-sm text-slate-500">
+                      Based on completed, manual check-in and check-out times.
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    {dashboard.topAttendanceEmployees.map((item, index) => {
+                      const hours = Math.floor(item.durationMinutes / 60);
+                      const minutes = item.durationMinutes % 60;
+
+                      return (
+                        <div
+                          key={item.employee._id}
+                          className="rounded-lg border border-amber-200 bg-white p-4"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-bold uppercase tracking-wider text-amber-700">
+                              {index === 0
+                                ? "1st Place"
+                                : index === 1
+                                  ? "2nd Place"
+                                  : "3rd Place"}
+                            </span>
+
+                            <span className="text-lg" aria-hidden="true">
+                              {index === 0 ? "🥇" : index === 1 ? "🥈" : "🥉"}
+                            </span>
+                          </div>
+
+                          <p className="mt-3 truncate text-sm font-bold text-[#030708]">
+                            {item.employee.fullName}
+                          </p>
+
+                          <p className="mt-1 text-xs text-slate-500">
+                            {item.employee.employeeCode}
+                          </p>
+
+                          <p className="mt-3 text-lg font-bold tabular-nums text-amber-700">
+                            {hours}h {minutes}m
+                          </p>
+
+                          <p className="text-xs text-slate-500">
+                            Time in office
+                          </p>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
           </section>
 
           {/* Daily attendance and employees not checked in */}

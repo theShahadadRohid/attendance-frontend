@@ -12,14 +12,12 @@ import { useTodayAttendance } from "./hooks/useTodayAttendance";
 import { useAttendanceActions } from "./hooks/useAttendanceActions";
 import { formatDate } from "./utils/attendance-formatters";
 
-const OFFICE_LOCATION: RegisteredLocation = {
-  latitude: 22.359923,
-  longitude: 91.82385,
-};
-
-const OFFICE_RADIUS_METERS = 40;
-const REMOTE_RADIUS_METERS = 25;
 const MINIMUM_CHECKOUT_DELAY_MS = 60 * 60 * 1000;
+
+type RegisteredLocation = {
+  latitude: number;
+  longitude: number;
+};
 
 type LocationStatus =
   | "idle"
@@ -28,11 +26,6 @@ type LocationStatus =
   | "outside"
   | "uncertain"
   | "error";
-
-type RegisteredLocation = {
-  latitude: number;
-  longitude: number;
-};
 
 function getDistanceMeters(first: Coordinates, second: RegisteredLocation) {
   const earthRadius = 6371000;
@@ -58,31 +51,22 @@ function getLocationStatus(
   location: Coordinates,
   registeredLocation: RegisteredLocation,
   radiusMeters: number,
-): "inside" | "outside" | "uncertain" {
+): "inside" | "outside" {
   const distance = getDistanceMeters(location, registeredLocation);
-  const accuracy = Math.max(0, location.accuracy);
 
-  if (distance + accuracy <= radiusMeters) {
-    return "inside";
-  }
-
-  if (distance - accuracy > radiusMeters) {
-    return "outside";
-  }
-
-  return "uncertain";
+  // GPS accuracy is advisory. The backend makes the final geofence decision.
+  return distance <= radiusMeters ? "inside" : "outside";
 }
 
-function getDhakaMinutes() {
+function getTimeZoneMinutes(timeZone: string) {
   const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Asia/Dhaka",
+    timeZone,
     hour: "2-digit",
     minute: "2-digit",
     hourCycle: "h23",
   }).formatToParts(new Date());
 
   const hour = Number(parts.find((part) => part.type === "hour")?.value ?? 0);
-
   const minute = Number(
     parts.find((part) => part.type === "minute")?.value ?? 0,
   );
@@ -93,45 +77,31 @@ function getDhakaMinutes() {
 export default function EmployeeDashboardPage() {
   const { employee } = useAuth();
 
-  console.log("EMPLOYEE SESSION:", employee);
-  console.log("EMPLOYMENT TYPE:", employee?.employmentType);
-  console.log("HOME LOCATION:", employee?.homeLocation);
+  const attendanceLocation = employee?.attendanceLocation;
 
-  const isRemoteEmployee = employee?.employmentType === "remote";
+  const registeredLocation: RegisteredLocation | null =
+    attendanceLocation &&
+    Number.isFinite(attendanceLocation.latitude) &&
+    Number.isFinite(attendanceLocation.longitude)
+      ? {
+          latitude: attendanceLocation.latitude,
+          longitude: attendanceLocation.longitude,
+        }
+      : null;
 
-  const registeredLocation = (() => {
-    if (!employee) return null;
+  const locationRadiusMeters =
+    attendanceLocation?.radiusMeters &&
+    Number.isFinite(attendanceLocation.radiusMeters) &&
+    attendanceLocation.radiusMeters > 0
+      ? attendanceLocation.radiusMeters
+      : 0;
 
-    if (isRemoteEmployee) {
-      const homeLocation = employee.homeLocation;
-
-      if (
-        !homeLocation ||
-        !Number.isFinite(homeLocation.latitude) ||
-        !Number.isFinite(homeLocation.longitude)
-      ) {
-        return null;
-      }
-
-      return {
-        latitude: homeLocation.latitude,
-        longitude: homeLocation.longitude,
-      };
-    }
-
-    return OFFICE_LOCATION;
-  })();
-
-  const locationRadiusMeters = isRemoteEmployee
-    ? REMOTE_RADIUS_METERS
-    : OFFICE_RADIUS_METERS;
-
-  const locationLabel = isRemoteEmployee ? "approved home location" : "office";
+  const locationLabel = attendanceLocation?.label ?? "registered location";
 
   const locationConfigurationError = !employee
     ? "Employee information is unavailable. Please log in again."
-    : isRemoteEmployee && !registeredLocation
-      ? "Your home location has not been configured. Please contact your admin before using attendance."
+    : !registeredLocation || !locationRadiusMeters
+      ? "Your attendance location has not been configured. Please contact your admin."
       : "";
 
   const [currentTime, setCurrentTime] = useState(() => Date.now());
@@ -191,11 +161,13 @@ export default function EmployeeDashboardPage() {
 
   const isCheckoutDelayComplete = checkoutRemainingMs === 0;
 
-  const isLateCheckIn = getDhakaMinutes() > 10 * 60;
-  const requiresCheckoutNote = getDhakaMinutes() > 19 * 60;
+  const currentLocalMinutes = getTimeZoneMinutes(timeZone);
+
+  const isLateCheckIn = currentLocalMinutes > 10 * 60;
+  const requiresCheckoutNote = currentLocalMinutes > 19 * 60;
 
   const detectLocation = useCallback(async () => {
-    if (!registeredLocation) {
+    if (!registeredLocation || !locationRadiusMeters) {
       setCurrentLocation(null);
       setLocationStatus("error");
       setLocationError(locationConfigurationError);
@@ -210,16 +182,6 @@ export default function EmployeeDashboardPage() {
       setIsDetectingLocation(true);
 
       const location = await getCurrentLocation();
-
-      console.log("CURRENT GPS LOCATION:", location);
-      console.log(
-        "DISTANCE FROM REGISTERED LOCATION:",
-        getDistanceMeters(location, registeredLocation),
-      );
-      console.log(
-        "LOCATION STATUS:",
-        getLocationStatus(location, registeredLocation, locationRadiusMeters),
-      );
 
       setCurrentLocation(location);
 
@@ -240,7 +202,6 @@ export default function EmployeeDashboardPage() {
     }
   }, [registeredLocation, locationRadiusMeters, locationConfigurationError]);
 
-  // Automatically detect location after today's attendance loads.
   useEffect(() => {
     if (isLoading || isError || !todayData || initialDetectionStarted.current) {
       return;
@@ -250,7 +211,6 @@ export default function EmployeeDashboardPage() {
     void detectLocation();
   }, [isLoading, isError, todayData, detectLocation]);
 
-  // Clear old GPS results if the employee's registered location changes.
   const registeredLocationKey = registeredLocation
     ? `${registeredLocation.latitude},${registeredLocation.longitude},${locationRadiusMeters}`
     : "unconfigured";
@@ -300,11 +260,13 @@ export default function EmployeeDashboardPage() {
         setShowCheckOutNote(false);
         setCurrentLocation(null);
         setLocationStatus("idle");
+
+        void refetch();
       },
     });
 
   async function verifyFreshLocation(): Promise<Coordinates | null> {
-    if (!registeredLocation) {
+    if (!registeredLocation || !locationRadiusMeters) {
       setCurrentLocation(null);
       setLocationStatus("error");
       setLocationError(locationConfigurationError);
@@ -320,16 +282,6 @@ export default function EmployeeDashboardPage() {
 
       const location = await getCurrentLocation();
 
-      console.log("CURRENT GPS LOCATION:", location);
-      console.log(
-        "DISTANCE FROM REGISTERED LOCATION:",
-        getDistanceMeters(location, registeredLocation),
-      );
-      console.log(
-        "LOCATION STATUS:",
-        getLocationStatus(location, registeredLocation, locationRadiusMeters),
-      );
-
       setCurrentLocation(location);
 
       const status = getLocationStatus(
@@ -342,20 +294,14 @@ export default function EmployeeDashboardPage() {
 
       if (status === "outside") {
         setActionError(
-          `You are outside your registered ${locationLabel}. You must be within ${locationRadiusMeters} metres.`,
+          `You appear to be outside your registered ${locationLabel}. The allowed radius is ${locationRadiusMeters} metres. If you are at the correct location, try again or contact your admin.`,
         );
 
         return null;
       }
 
-      if (status === "uncertain") {
-        setActionError(
-          "Your GPS accuracy is insufficient to verify your location. Please move to an open area and try again.",
-        );
-
-        return null;
-      }
-
+      // Do not reject a reading only because its reported accuracy is low.
+      // The backend performs the authoritative location verification.
       return location;
     } catch (error) {
       setCurrentLocation(null);
@@ -416,7 +362,6 @@ export default function EmployeeDashboardPage() {
   async function handleCheckOut() {
     setActionError("");
 
-    // Backend validation remains authoritative.
     if (!isCheckoutDelayComplete) {
       setActionError(
         "You can check out only after completing 1 hour from check-in.",
@@ -524,37 +469,53 @@ export default function EmployeeDashboardPage() {
               <h2>{formatDate(todayData.date, timeZone)}</h2>
             </div>
 
-            <AttendanceActions
-              hasCheckedIn={hasCheckedIn}
-              hasCheckedOut={hasCheckedOut}
-              isSubmitting={isSubmitting}
-              isCheckingIn={checkInMutation.isPending}
-              isCheckingOut={checkOutMutation.isPending}
-              isDetectingLocation={isDetectingLocation}
-              checkoutRemainingMs={checkoutRemainingMs}
-              isCheckoutDelayComplete={isCheckoutDelayComplete}
-              locationStatus={locationStatus}
-              locationError={locationError}
-              currentLocation={currentLocation}
-              officeLocation={registeredLocation ?? OFFICE_LOCATION}
-              officeRadiusMeters={locationRadiusMeters}
-              locationLabel={locationLabel}
-              locationConfigurationError={locationConfigurationError}
-              onRetryLocation={detectLocation}
-              showCheckInReason={showCheckInReason || isLateCheckIn}
-              showCheckOutNote={showCheckOutNote || requiresCheckoutNote}
-              checkInReason={checkInReason}
-              checkInOtherDetails={checkInOtherDetails}
-              checkOutNote={checkOutNote}
-              checkOutOtherDetails={checkOutOtherDetails}
-              actionError={actionError}
-              onCheckInReasonChange={setCheckInReason}
-              onCheckInOtherDetailsChange={setCheckInOtherDetails}
-              onCheckOutNoteChange={setCheckOutNote}
-              onCheckOutOtherDetailsChange={setCheckOutOtherDetails}
-              onCheckIn={handleCheckIn}
-              onCheckOut={handleCheckOut}
-            />
+            {registeredLocation ? (
+              <AttendanceActions
+                hasCheckedIn={hasCheckedIn}
+                hasCheckedOut={hasCheckedOut}
+                isSubmitting={isSubmitting}
+                isCheckingIn={checkInMutation.isPending}
+                isCheckingOut={checkOutMutation.isPending}
+                isDetectingLocation={isDetectingLocation}
+                checkoutRemainingMs={checkoutRemainingMs}
+                isCheckoutDelayComplete={isCheckoutDelayComplete}
+                locationStatus={locationStatus}
+                locationError={locationError}
+                currentLocation={currentLocation}
+                officeLocation={registeredLocation}
+                officeRadiusMeters={locationRadiusMeters}
+                locationLabel={locationLabel}
+                locationConfigurationError=""
+                onRetryLocation={detectLocation}
+                showCheckInReason={showCheckInReason || isLateCheckIn}
+                showCheckOutNote={showCheckOutNote || requiresCheckoutNote}
+                checkInReason={checkInReason}
+                checkInOtherDetails={checkInOtherDetails}
+                checkOutNote={checkOutNote}
+                checkOutOtherDetails={checkOutOtherDetails}
+                actionError={actionError}
+                onCheckInReasonChange={setCheckInReason}
+                onCheckInOtherDetailsChange={setCheckInOtherDetails}
+                onCheckOutNoteChange={setCheckOutNote}
+                onCheckOutOtherDetailsChange={setCheckOutOtherDetails}
+                onCheckIn={handleCheckIn}
+                onCheckOut={handleCheckOut}
+              />
+            ) : (
+              <div className="rounded-xl border border-red-200 bg-red-50 p-4">
+                <div className="flex items-start gap-3">
+                  <FiAlertCircle className="mt-0.5 shrink-0 text-lg text-[#F40026]" />
+                  <div>
+                    <h3 className="text-sm font-semibold text-[#030708]">
+                      Attendance location unavailable
+                    </h3>
+                    <p className="mt-1 text-sm leading-6 text-slate-600">
+                      {locationConfigurationError}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
           </section>
 
           <section className="order-2 min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6 lg:order-1">
