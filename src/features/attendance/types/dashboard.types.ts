@@ -14,8 +14,20 @@ export interface NotCheckedInEmployee {
   department?: string;
 }
 
+export interface TopAttendanceEmployee {
+  employee: {
+    _id: string;
+    employeeCode: string;
+    fullName: string;
+    phoneNumber: string;
+  };
+  durationMinutes: number;
+}
+
 export interface DashboardData {
   date: string;
   summary: DashboardSummary;
   notCheckedInEmployees: NotCheckedInEmployee[];
+  attendanceDayComplete: boolean;
+  topAttendanceEmployees: TopAttendanceEmployee[];
 }
