@@ -27,6 +27,7 @@ import PasswordResetRequestsPage from "./features/auth/PasswordResetRequestsPage
 import AdminLocationsMap from "./features/locations/components/AdminLocationsMap";
 import PlatformLayout from "./layouts/platform/PlatformLayout";
 import { PlatformGuestRoute } from "./features/platform-auth/PlatformGuestRoute";
+import PlatformDashboardPage from "./features/platform/dashboard/PlatformDashboardPage";
 
 function PlaceholderPage({ title }: { title: string }) {
   return (
@@ -145,10 +146,7 @@ function App() {
           <Route path="/platform" element={<PlatformLayout />}>
             <Route index element={<Navigate to="dashboard" replace />} />
 
-            <Route
-              path="dashboard"
-              element={<PlaceholderPage title="Platform Dashboard" />}
-            />
+            <Route path="dashboard" element={<PlatformDashboardPage />} />
 
             <Route
               path="organizations"
