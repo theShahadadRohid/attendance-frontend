@@ -34,6 +34,7 @@ import PlatformOrganizationDetailsPage from "./features/platform/organizations/P
 import PlatformUsersPage from "./features/platform/users/PlatformUsersPage";
 import CreatePlatformUserPage from "./features/platform/users/CreatePlatformUserPage";
 import PlatformUserDetailsPage from "./features/platform/users/PlatformUserDetailsPage";
+import PlatformAccountPage from "./features/platform/account/PlatformAccountPage";
 
 function PlaceholderPage({ title }: { title: string }) {
   return (
@@ -172,6 +173,8 @@ function App() {
             <Route path="users/new" element={<CreatePlatformUserPage />} />
             <Route path="users/:id" element={<PlatformUserDetailsPage />} />
             <Route path="users" element={<PlatformUsersPage />} />
+
+            <Route path="account" element={<PlatformAccountPage />} />
           </Route>
         </Route>
 
