@@ -176,7 +176,7 @@ export default function CreatePlatformUserPage() {
   }
 
   const inputClass =
-    "w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none transition focus:border-red-500 focus:ring-2 focus:ring-red-100";
+    "w-full min-w-0 rounded-lg border border-gray-300 bg-white px-3.5 py-2.5 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-red-500 focus:ring-2 focus:ring-red-100";
 
   const labelClass = "mb-1.5 block text-sm font-medium text-gray-700";
 
@@ -184,216 +184,268 @@ export default function CreatePlatformUserPage() {
   const isPasswordValid = password.length >= 12 && password.length <= 128;
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
-      <div>
-        <Link
-          to="/platform/users"
-          className="text-sm font-medium text-gray-500 hover:text-red-600"
-        >
-          ← Back to platform users
-        </Link>
+    <div className="w-full min-w-0 space-y-6 pb-8">
+      {/* Page header */}
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <Link
+            to="/platform/users"
+            className="inline-flex items-center gap-2 text-sm font-medium text-gray-500 transition hover:text-red-600"
+          >
+            <span aria-hidden="true">←</span>
+            Back to platform users
+          </Link>
 
-        <h1 className="mt-3 text-2xl font-bold text-gray-900">
-          Create platform user
-        </h1>
+          <h1 className="mt-3 text-2xl font-bold tracking-tight text-gray-900 sm:text-3xl">
+            Create platform user
+          </h1>
 
-        <p className="mt-1 text-sm text-gray-500">
-          Create a platform administrator or support account and assign its
-          permissions.
-        </p>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-gray-500">
+            Create a platform administrator or support account and configure the
+            permissions they need.
+          </p>
+        </div>
+
+        <div className="hidden shrink-0 sm:block">
+          <span className="inline-flex items-center rounded-full bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700">
+            New platform account
+          </span>
+        </div>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-6">
-        <section className="rounded-xl border border-gray-200 bg-white p-5 sm:p-6">
-          <h2 className="font-semibold text-gray-900">Account information</h2>
-
-          <div className="mt-5 grid gap-5">
-            <div>
-              <label htmlFor="platform-user-name" className={labelClass}>
-                Full name *
-              </label>
-
-              <input
-                id="platform-user-name"
-                type="text"
-                required
-                minLength={2}
-                maxLength={100}
-                value={fullName}
-                onChange={(event) => setFullName(event.target.value)}
-                placeholder="Enter full name"
-                className={inputClass}
-              />
-            </div>
-
-            <div>
-              <label htmlFor="platform-user-email" className={labelClass}>
-                Email address *
-              </label>
-
-              <input
-                id="platform-user-email"
-                type="email"
-                required
-                maxLength={254}
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                placeholder="user@example.com"
-                className={inputClass}
-              />
-            </div>
-
-            <div>
-              <label htmlFor="platform-user-password" className={labelClass}>
-                Initial password *
-              </label>
-
-              <input
-                id="platform-user-password"
-                type="password"
-                required
-                minLength={12}
-                maxLength={128}
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                placeholder="Minimum 12 characters"
-                className={inputClass}
-              />
-
-              <p className="mt-1.5 text-xs text-gray-500">
-                Password must contain between 12 and 128 characters.
-              </p>
-            </div>
-
-            <div>
-              <label
-                htmlFor="platform-user-confirm-password"
-                className={labelClass}
-              >
-                Confirm password *
-              </label>
-
-              <input
-                id="platform-user-confirm-password"
-                type="password"
-                required
-                minLength={12}
-                maxLength={128}
-                value={confirmPassword}
-                onChange={(event) => setConfirmPassword(event.target.value)}
-                placeholder="Re-enter initial password"
-                className={inputClass}
-              />
-
-              {confirmPassword && !passwordsMatch && (
-                <p className="mt-1.5 text-xs text-red-600">
-                  Passwords do not match.
-                </p>
-              )}
-            </div>
-          </div>
-        </section>
-
-        <section className="rounded-xl border border-gray-200 bg-white p-5 sm:p-6">
-          <h2 className="font-semibold text-gray-900">Platform role</h2>
-
-          <p className="mt-1 text-sm text-gray-500">
-            Select the account's responsibility level.
-          </p>
-
-          <div className="mt-5 grid gap-3 sm:grid-cols-2">
-            <label
-              className={`cursor-pointer rounded-xl border p-4 transition ${
-                role === "platform_admin"
-                  ? "border-red-500 bg-red-50"
-                  : "border-gray-200 hover:border-gray-300"
-              }`}
-            >
-              <input
-                type="radio"
-                name="platform-role"
-                value="platform_admin"
-                checked={role === "platform_admin"}
-                onChange={() => handleRoleChange("platform_admin")}
-                className="sr-only"
-              />
-
-              <span className="font-semibold text-gray-900">
-                Platform Admin
-              </span>
-
-              <span className="mt-1 block text-sm text-gray-500">
-                Manage organizations, users, subscriptions and platform
-                operations.
-              </span>
-            </label>
-
-            <label
-              className={`cursor-pointer rounded-xl border p-4 transition ${
-                role === "platform_support"
-                  ? "border-red-500 bg-red-50"
-                  : "border-gray-200 hover:border-gray-300"
-              }`}
-            >
-              <input
-                type="radio"
-                name="platform-role"
-                value="platform_support"
-                checked={role === "platform_support"}
-                onChange={() => handleRoleChange("platform_support")}
-                className="sr-only"
-              />
-
-              <span className="font-semibold text-gray-900">
-                Platform Support
-              </span>
-
-              <span className="mt-1 block text-sm text-gray-500">
-                View dashboard, organizations, subscriptions and audit logs.
-              </span>
-            </label>
-          </div>
-        </section>
-
-        <section className="rounded-xl border border-gray-200 bg-white p-5 sm:p-6">
-          <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
-            <div>
-              <h2 className="font-semibold text-gray-900">Permissions</h2>
+        {/* Account information and role */}
+        <div className="grid min-w-0 grid-cols-1 gap-6 xl:grid-cols-2">
+          {/* Account information */}
+          <section className="min-w-0 rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
+            <div className="border-b border-gray-100 pb-4">
+              <h2 className="text-base font-semibold text-gray-900">
+                Account information
+              </h2>
               <p className="mt-1 text-sm text-gray-500">
-                Default permissions are selected for the chosen role. You can
-                customize them below.
+                Enter the new user's login details.
               </p>
             </div>
 
-            <span className="text-sm font-medium text-gray-600">
+            <div className="mt-5 grid min-w-0 grid-cols-1 gap-5">
+              <div>
+                <label htmlFor="platform-user-name" className={labelClass}>
+                  Full name <span className="text-red-600">*</span>
+                </label>
+
+                <input
+                  id="platform-user-name"
+                  type="text"
+                  required
+                  minLength={2}
+                  maxLength={100}
+                  autoComplete="name"
+                  value={fullName}
+                  onChange={(event) => setFullName(event.target.value)}
+                  placeholder="Enter full name"
+                  className={inputClass}
+                />
+              </div>
+
+              <div>
+                <label htmlFor="platform-user-email" className={labelClass}>
+                  Email address <span className="text-red-600">*</span>
+                </label>
+
+                <input
+                  id="platform-user-email"
+                  type="email"
+                  required
+                  maxLength={254}
+                  autoComplete="email"
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                  placeholder="user@example.com"
+                  className={inputClass}
+                />
+              </div>
+
+              <div>
+                <label htmlFor="platform-user-password" className={labelClass}>
+                  Initial password <span className="text-red-600">*</span>
+                </label>
+
+                <input
+                  id="platform-user-password"
+                  type="password"
+                  required
+                  minLength={12}
+                  maxLength={128}
+                  autoComplete="new-password"
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  placeholder="Enter initial password"
+                  className={inputClass}
+                />
+
+                <p className="mt-1.5 text-xs text-gray-500">
+                  Use between 12 and 128 characters.
+                </p>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="platform-user-confirm-password"
+                  className={labelClass}
+                >
+                  Confirm password <span className="text-red-600">*</span>
+                </label>
+
+                <input
+                  id="platform-user-confirm-password"
+                  type="password"
+                  required
+                  minLength={12}
+                  maxLength={128}
+                  autoComplete="new-password"
+                  value={confirmPassword}
+                  onChange={(event) => setConfirmPassword(event.target.value)}
+                  placeholder="Re-enter initial password"
+                  className={inputClass}
+                />
+
+                {confirmPassword && !passwordsMatch && (
+                  <p className="mt-1.5 text-xs text-red-600">
+                    Passwords do not match.
+                  </p>
+                )}
+
+                {confirmPassword && passwordsMatch && (
+                  <p className="mt-1.5 text-xs text-green-600">
+                    Passwords match.
+                  </p>
+                )}
+              </div>
+            </div>
+          </section>
+
+          {/* Platform role */}
+          <section className="min-w-0 rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
+            <div className="border-b border-gray-100 pb-4">
+              <h2 className="text-base font-semibold text-gray-900">
+                Platform role
+              </h2>
+              <p className="mt-1 text-sm text-gray-500">
+                Select the account's responsibility level.
+              </p>
+            </div>
+
+            <div className="mt-5 grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
+              <label
+                className={`flex min-w-0 cursor-pointer gap-3 rounded-xl border p-4 transition ${
+                  role === "platform_admin"
+                    ? "border-red-500 bg-red-50 ring-1 ring-red-100"
+                    : "border-gray-200 hover:border-gray-300"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="platform-role"
+                  value="platform_admin"
+                  checked={role === "platform_admin"}
+                  onChange={() => handleRoleChange("platform_admin")}
+                  className="mt-1 h-4 w-4 shrink-0 accent-red-600"
+                />
+
+                <span className="min-w-0">
+                  <span className="block font-semibold text-gray-900">
+                    Platform Admin
+                  </span>
+                  <span className="mt-1 block text-sm leading-5 text-gray-500">
+                    Manage organizations, platform users, and other permitted
+                    platform operations.
+                  </span>
+                </span>
+              </label>
+
+              <label
+                className={`flex min-w-0 cursor-pointer gap-3 rounded-xl border p-4 transition ${
+                  role === "platform_support"
+                    ? "border-red-500 bg-red-50 ring-1 ring-red-100"
+                    : "border-gray-200 hover:border-gray-300"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="platform-role"
+                  value="platform_support"
+                  checked={role === "platform_support"}
+                  onChange={() => handleRoleChange("platform_support")}
+                  className="mt-1 h-4 w-4 shrink-0 accent-red-600"
+                />
+
+                <span className="min-w-0">
+                  <span className="block font-semibold text-gray-900">
+                    Platform Support
+                  </span>
+                  <span className="mt-1 block text-sm leading-5 text-gray-500">
+                    Access dashboard, organizations, subscriptions, and audit
+                    logs according to assigned permissions.
+                  </span>
+                </span>
+              </label>
+            </div>
+
+            <div className="mt-5 rounded-lg bg-gray-50 p-4">
+              <p className="text-sm font-medium text-gray-800">
+                Role-based defaults
+              </p>
+              <p className="mt-1 text-sm leading-5 text-gray-500">
+                Changing the role resets the permissions to that role's
+                defaults. You can customize the permissions in the next section.
+              </p>
+            </div>
+          </section>
+        </div>
+
+        {/* Permissions */}
+        <section className="min-w-0 rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
+          <div className="flex flex-col gap-3 border-b border-gray-100 pb-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h2 className="text-base font-semibold text-gray-900">
+                Permissions
+              </h2>
+              <p className="mt-1 text-sm text-gray-500">
+                Customize what this user can access and manage.
+              </p>
+            </div>
+
+            <span className="inline-flex w-fit shrink-0 items-center rounded-full bg-red-50 px-3 py-1.5 text-sm font-semibold text-red-700">
               {permissions.length} selected
             </span>
           </div>
 
-          <div className="mt-5 space-y-5">
+          <div className="mt-5 grid min-w-0 grid-cols-1 gap-5 md:grid-cols-2 2xl:grid-cols-3">
             {PERMISSION_GROUPS.map((group) => (
               <div
                 key={group.title}
-                className="border-t border-gray-100 pt-4 first:border-0 first:pt-0"
+                className="min-w-0 rounded-lg border border-gray-200 p-4"
               >
-                <h3 className="mb-3 text-sm font-semibold text-gray-800">
+                <h3 className="mb-3 text-sm font-semibold text-gray-900">
                   {group.title}
                 </h3>
 
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-3">
                   {group.permissions.map((permission) => (
                     <label
                       key={permission.value}
-                      className="flex cursor-pointer items-center gap-2.5 text-sm text-gray-700"
+                      className="flex min-w-0 cursor-pointer items-start gap-2.5 text-sm text-gray-600 transition hover:text-gray-900"
                     >
                       <input
                         type="checkbox"
                         checked={permissions.includes(permission.value)}
                         onChange={() => togglePermission(permission.value)}
-                        className="h-4 w-4 rounded border-gray-300 accent-red-600"
+                        className="mt-0.5 h-4 w-4 shrink-0 rounded border-gray-300 accent-red-600"
                       />
 
-                      {permission.label}
+                      <span className="min-w-0 leading-5">
+                        {permission.label}
+                      </span>
                     </label>
                   ))}
                 </div>
@@ -402,16 +454,21 @@ export default function CreatePlatformUserPage() {
           </div>
         </section>
 
+        {/* Error */}
         {createMutation.isError && (
-          <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          <div
+            role="alert"
+            className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+          >
             {getErrorMessage(createMutation.error)}
           </div>
         )}
 
-        <div className="flex flex-col-reverse justify-end gap-3 sm:flex-row">
+        {/* Actions */}
+        <div className="flex flex-col-reverse gap-3 border-t border-gray-200 pt-5 sm:flex-row sm:justify-end">
           <Link
             to="/platform/users"
-            className="rounded-lg border border-gray-300 px-5 py-2.5 text-center text-sm font-semibold text-gray-700 hover:bg-gray-50"
+            className="inline-flex items-center justify-center rounded-lg border border-gray-300 bg-white px-5 py-2.5 text-sm font-semibold text-gray-700 transition hover:bg-gray-50"
           >
             Cancel
           </Link>
@@ -426,7 +483,7 @@ export default function CreatePlatformUserPage() {
               !confirmPassword ||
               !passwordsMatch
             }
-            className="rounded-lg bg-red-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex items-center justify-center rounded-lg bg-red-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {createMutation.isPending
               ? "Creating user..."

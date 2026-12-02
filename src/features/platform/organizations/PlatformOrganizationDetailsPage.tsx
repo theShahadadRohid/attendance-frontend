@@ -41,7 +41,7 @@ function getStatusClasses(status: OrganizationStatus): string {
 }
 
 const inputClass =
-  "w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none transition focus:border-red-500 focus:ring-2 focus:ring-red-100";
+  "w-full min-w-0 rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none transition focus:border-red-500 focus:ring-2 focus:ring-red-100";
 
 const labelClass = "mb-1.5 block text-sm font-medium text-gray-700";
 
@@ -196,19 +196,26 @@ function OrganizationDetailsForm({
         Number(longitude) < -180 ||
         Number(longitude) > 180));
 
+  const hasInvalidRadius =
+    !officeRadiusMeters ||
+    !Number.isFinite(Number(officeRadiusMeters)) ||
+    Number(officeRadiusMeters) < 1 ||
+    Number(officeRadiusMeters) > 1000;
+
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <div className="w-full min-w-0 space-y-6">
+      {/* Page heading */}
       <div>
         <Link
           to="/platform/organizations"
-          className="text-sm font-medium text-gray-500 hover:text-red-600"
+          className="text-sm font-medium text-gray-500 transition hover:text-red-600"
         >
           ← Back to organizations
         </Link>
 
         <div className="mt-3 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900">
+          <div className="min-w-0">
+            <h1 className="text-xl font-bold text-gray-900 sm:text-2xl">
               Organization details
             </h1>
 
@@ -218,18 +225,19 @@ function OrganizationDetailsForm({
           </div>
 
           <span
-            className={`inline-flex w-fit rounded-full px-3 py-1.5 text-xs font-semibold capitalize ${getStatusClasses(organization.status)}`}
+            className={`inline-flex w-fit shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold capitalize ${getStatusClasses(organization.status)}`}
           >
             {organization.status}
           </span>
         </div>
       </div>
 
-      <section className="rounded-xl border border-gray-200 bg-white p-5 sm:p-6">
+      {/* Organization overview */}
+      <section className="rounded-xl border border-gray-200 bg-white p-4 sm:p-6">
         <h2 className="font-semibold text-gray-900">Organization overview</h2>
 
-        <div className="mt-5 grid gap-5 sm:grid-cols-2">
-          <div>
+        <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="min-w-0">
             <p className="text-xs font-medium uppercase text-gray-500">
               Organization ID
             </p>
@@ -250,27 +258,30 @@ function OrganizationDetailsForm({
             </p>
           </div>
 
-          <div>
+          <div className="min-w-0">
             <p className="text-xs font-medium uppercase text-gray-500">
               Subscription
             </p>
-            <p className="mt-1 text-sm text-gray-900">
+            <p className="mt-1 break-all text-sm text-gray-900">
               {organization.subscriptionId ?? "No subscription assigned"}
             </p>
           </div>
         </div>
       </section>
 
-      <form onSubmit={handleSubmit} className="space-y-6">
-        <section className="rounded-xl border border-gray-200 bg-white p-5 sm:p-6">
-          <h2 className="font-semibold text-gray-900">Edit organization</h2>
+      <form onSubmit={handleSubmit} className="w-full min-w-0 space-y-6">
+        {/* Organization information */}
+        <section className="rounded-xl border border-gray-200 bg-white p-4 sm:p-6">
+          <div>
+            <h2 className="font-semibold text-gray-900">Edit organization</h2>
 
-          <p className="mt-1 text-sm text-gray-500">
-            Update the organization's name and identifier.
-          </p>
+            <p className="mt-1 text-sm text-gray-500">
+              Update the organization's name and identifier.
+            </p>
+          </div>
 
-          <div className="mt-5 grid gap-5">
-            <div>
+          <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-2">
+            <div className="min-w-0">
               <label htmlFor="organization-name" className={labelClass}>
                 Organization name *
               </label>
@@ -287,7 +298,7 @@ function OrganizationDetailsForm({
               />
             </div>
 
-            <div>
+            <div className="min-w-0">
               <label htmlFor="organization-slug" className={labelClass}>
                 Organization slug *
               </label>
@@ -307,17 +318,20 @@ function OrganizationDetailsForm({
           </div>
         </section>
 
-        <section className="rounded-xl border border-gray-200 bg-white p-5 sm:p-6">
-          <h2 className="font-semibold text-gray-900">
-            Attendance and regional settings
-          </h2>
+        {/* Regional and attendance settings */}
+        <section className="rounded-xl border border-gray-200 bg-white p-4 sm:p-6">
+          <div>
+            <h2 className="font-semibold text-gray-900">
+              Attendance and regional settings
+            </h2>
 
-          <p className="mt-1 text-sm text-gray-500">
-            Configure timezone, currency and office geolocation.
-          </p>
+            <p className="mt-1 text-sm text-gray-500">
+              Configure timezone, currency and office geolocation.
+            </p>
+          </div>
 
-          <div className="mt-5 grid gap-5 sm:grid-cols-2">
-            <div>
+          <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="min-w-0">
               <label htmlFor="organization-timezone" className={labelClass}>
                 Timezone *
               </label>
@@ -333,7 +347,7 @@ function OrganizationDetailsForm({
               />
             </div>
 
-            <div>
+            <div className="min-w-0">
               <label htmlFor="organization-currency" className={labelClass}>
                 Currency *
               </label>
@@ -350,7 +364,7 @@ function OrganizationDetailsForm({
               />
             </div>
 
-            <div>
+            <div className="min-w-0">
               <label htmlFor="office-radius" className={labelClass}>
                 Office radius (meters) *
               </label>
@@ -368,6 +382,7 @@ function OrganizationDetailsForm({
             </div>
           </div>
 
+          {/* Office location */}
           <div className="mt-6 border-t border-gray-100 pt-5">
             <h3 className="text-sm font-semibold text-gray-900">
               Office location
@@ -378,8 +393,8 @@ function OrganizationDetailsForm({
               both unchanged to retain the current location.
             </p>
 
-            <div className="mt-4 grid gap-5 sm:grid-cols-2">
-              <div>
+            <div className="mt-4 grid grid-cols-1 gap-5 sm:grid-cols-2">
+              <div className="min-w-0">
                 <label htmlFor="office-latitude" className={labelClass}>
                   Latitude
                 </label>
@@ -397,7 +412,7 @@ function OrganizationDetailsForm({
                 />
               </div>
 
-              <div>
+              <div className="min-w-0">
                 <label htmlFor="office-longitude" className={labelClass}>
                   Longitude
                 </label>
@@ -425,6 +440,7 @@ function OrganizationDetailsForm({
           </div>
         </section>
 
+        {/* Mutation feedback */}
         {updateMutation.isError && (
           <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
             {getErrorMessage(updateMutation.error)}
@@ -437,10 +453,11 @@ function OrganizationDetailsForm({
           </div>
         )}
 
-        <div className="flex flex-col-reverse justify-end gap-3 sm:flex-row">
+        {/* Actions */}
+        <div className="flex flex-col-reverse justify-end gap-3 border-t border-gray-200 pt-5 sm:flex-row">
           <Link
             to="/platform/organizations"
-            className="rounded-lg border border-gray-300 px-5 py-2.5 text-center text-sm font-semibold text-gray-700 hover:bg-gray-50"
+            className="rounded-lg border border-gray-300 px-5 py-2.5 text-center text-sm font-semibold text-gray-700 transition hover:bg-gray-50"
           >
             Back
           </Link>
@@ -455,9 +472,7 @@ function OrganizationDetailsForm({
               !slug.trim() ||
               !timezone.trim() ||
               currency.trim().length !== 3 ||
-              !officeRadiusMeters ||
-              Number(officeRadiusMeters) < 1 ||
-              Number(officeRadiusMeters) > 1000
+              hasInvalidRadius
             }
             className="rounded-lg bg-red-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
