@@ -163,7 +163,7 @@ export default function PlatformDashboardPage() {
           Platform overview
         </h2>
 
-        <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
+        <div className="grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
           <StatCard
             title="Total Organizations"
             value={data.organizations.total}
@@ -200,7 +200,7 @@ export default function PlatformDashboardPage() {
           Organization status
         </h2>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
           <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
             <div className="flex items-center gap-2">
               <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-green-500" />
@@ -246,7 +246,7 @@ export default function PlatformDashboardPage() {
           Platform user breakdown
         </h2>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
           <BreakdownCard
             title="Platform Owners"
             value={data.platformUsers.owners}
