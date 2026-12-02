@@ -29,6 +29,7 @@ import PlatformLayout from "./layouts/platform/PlatformLayout";
 import { PlatformGuestRoute } from "./features/platform-auth/PlatformGuestRoute";
 import PlatformDashboardPage from "./features/platform/dashboard/PlatformDashboardPage";
 import PlatformOrganizationsPage from "./features/platform/organizations/PlatformOrganizationsPage";
+import CreatePlatformOrganizationPage from "./features/platform/organizations/CreatePlatformOrganizationPage";
 
 function PlaceholderPage({ title }: { title: string }) {
   return (
@@ -152,6 +153,11 @@ function App() {
             <Route
               path="organizations"
               element={<PlatformOrganizationsPage />}
+            />
+
+            <Route
+              path="organizations/new"
+              element={<CreatePlatformOrganizationPage />}
             />
 
             <Route
