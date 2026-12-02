@@ -34,6 +34,11 @@ export interface HomeLocation {
   longitude: number;
 }
 
+export interface EmployeeAttendanceLocation extends HomeLocation {
+  radiusMeters: number;
+  label: "office" | "approved home location";
+}
+
 export type EmploymentType = "office" | "remote";
 
 export interface Employee {
@@ -43,6 +48,7 @@ export interface Employee {
   designation: string;
   phoneNumber: string;
   officialEmail: string;
+  attendanceLocation?: EmployeeAttendanceLocation | null;
   employmentType: EmploymentType;
   homeLocation?: HomeLocation;
   mustChangePassword: boolean;
