@@ -9,6 +9,12 @@ import type {
 
 const PLATFORM_TOKEN_KEY = "attendance_platform_token";
 
+export interface ChangePlatformPasswordPayload {
+  currentPassword: string;
+  newPassword: string;
+  confirmNewPassword: string;
+}
+
 export async function loginPlatformUser(
   credentials: PlatformLoginCredentials,
 ): Promise<PlatformLoginResponse> {
@@ -17,9 +23,7 @@ export async function loginPlatformUser(
   >("/platform/auth/login", credentials);
 
   const data = response.data.data;
-
   localStorage.setItem(PLATFORM_TOKEN_KEY, data.accessToken);
-
   return data;
 }
 
@@ -30,6 +34,12 @@ export async function getCurrentPlatformUser(): Promise<AuthenticatedPlatformUse
     );
 
   return response.data.data;
+}
+
+export async function changePlatformPassword(
+  payload: ChangePlatformPasswordPayload,
+): Promise<void> {
+  await platformApi.patch("/platform/users/me/password", payload);
 }
 
 export async function logoutPlatformUser(): Promise<void> {
