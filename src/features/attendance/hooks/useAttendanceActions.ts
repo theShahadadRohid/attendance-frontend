@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+
 import { employeeApi } from "../../../lib/api";
 import type { AttendanceActionInput } from "../types/attendance.types";
 import { getErrorDetails } from "../utils/attendance-errors";
@@ -29,6 +30,7 @@ export function useAttendanceActions({
 
       return response.data;
     },
+
     onSuccess: async () => {
       onError("");
       onCheckInSuccess?.();
@@ -37,20 +39,8 @@ export function useAttendanceActions({
         queryKey: ["employee-today-attendance"],
       });
     },
+
     onError: (error: unknown) => {
-      const axiosError = error as {
-        response?: {
-          status?: number;
-          data?: unknown;
-        };
-      };
-
-      console.error("Check-in API error:", {
-        status: axiosError.response?.status,
-        response: axiosError.response?.data,
-        error,
-      });
-
       const details = getErrorDetails(error);
 
       if (details.code === "LATE_REASON_REQUIRED") {
@@ -72,6 +62,7 @@ export function useAttendanceActions({
 
       return response.data;
     },
+
     onSuccess: async () => {
       onError("");
       onCheckOutSuccess?.();
@@ -80,6 +71,7 @@ export function useAttendanceActions({
         queryKey: ["employee-today-attendance"],
       });
     },
+
     onError: (error: unknown) => {
       const details = getErrorDetails(error);
 
