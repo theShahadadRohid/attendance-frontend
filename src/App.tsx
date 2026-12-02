@@ -6,6 +6,9 @@ import { useAuth } from "./features/auth/useAuth";
 import { AdminLoginPage } from "./features/auth/pages/AdminLoginPage";
 import { EmployeeLoginPage } from "./features/auth/pages/EmployeeLoginPage";
 
+import { PlatformRoute } from "./features/platform-auth/PlatformRoute";
+import PlatformLoginPage from "./features/platform-auth/PlatformLoginPage";
+
 import AdminLayout from "./layouts/admin/AdminLayout";
 import EmployeeLayout from "./layouts/employee/EmployeeLayout";
 
@@ -22,6 +25,8 @@ import EmployeeDetailsPage from "./features/employee/EmployeeDetailsPage";
 import ScheduleManagementPage from "./features/schedule/ScheduleManagementPage";
 import PasswordResetRequestsPage from "./features/auth/PasswordResetRequestsPage";
 import AdminLocationsMap from "./features/locations/components/AdminLocationsMap";
+import PlatformLayout from "./layouts/platform/PlatformLayout";
+import { PlatformGuestRoute } from "./features/platform-auth/PlatformGuestRoute";
 
 function PlaceholderPage({ title }: { title: string }) {
   return (
@@ -111,7 +116,7 @@ function App() {
       <Routes>
         <Route path="/" element={<Navigate to="/employee/login" replace />} />
 
-        {/* Guest routes */}
+        {/* Existing guest routes */}
         <Route
           path="/admin/login"
           element={
@@ -130,7 +135,34 @@ function App() {
           }
         />
 
-        {/* Admin routes */}
+        {/* Platform login */}
+        <Route element={<PlatformGuestRoute />}>
+          <Route path="/platform/login" element={<PlatformLoginPage />} />
+        </Route>
+
+        {/* Protected platform routes */}
+        <Route element={<PlatformRoute />}>
+          <Route path="/platform" element={<PlatformLayout />}>
+            <Route index element={<Navigate to="dashboard" replace />} />
+
+            <Route
+              path="dashboard"
+              element={<PlaceholderPage title="Platform Dashboard" />}
+            />
+
+            <Route
+              path="organizations"
+              element={<PlaceholderPage title="Organizations" />}
+            />
+
+            <Route
+              path="users"
+              element={<PlaceholderPage title="Platform Users" />}
+            />
+          </Route>
+        </Route>
+
+        {/* Existing admin routes */}
         <Route
           path="/admin"
           element={
@@ -172,7 +204,7 @@ function App() {
           />
         </Route>
 
-        {/* Employee routes */}
+        {/* Existing employee routes */}
         <Route
           path="/employee"
           element={

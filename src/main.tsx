@@ -5,6 +5,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 import App from "./App";
 import { AuthProvider } from "./features/auth/AuthContext";
+import { PlatformAuthProvider } from "./features/platform-auth/PlatformAuthContext";
+
 import "./index.css";
 
 const queryClient = new QueryClient({
@@ -21,7 +23,9 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
         <AuthProvider>
-          <App />
+          <PlatformAuthProvider>
+            <App />
+          </PlatformAuthProvider>
         </AuthProvider>
       </BrowserRouter>
     </QueryClientProvider>
