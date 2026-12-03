@@ -36,6 +36,7 @@ import PlatformUserDetailsPage from "./features/platform/users/PlatformUserDetai
 import PlatformAccountPage from "./features/platform/account/PlatformAccountPage";
 import OrganizationMembersPage from "./features/organization/pages/OrganizationMembersPage";
 import MyAccountPage from "./features/account/pages/MyAccountPage";
+import EmployeeProfileSettingsPage from "./features/account/pages/EmployeeProfileSettingsPage";
 
 function PlaceholderPage({ title }: { title: string }) {
   return (
@@ -232,10 +233,7 @@ function App() {
 
           <Route path="attendance" element={<MyAttendanceHistoryPage />} />
 
-          <Route
-            path="settings"
-            element={<PlaceholderPage title="Account Settings" />}
-          />
+          <Route path="settings" element={<EmployeeProfileSettingsPage />} />
         </Route>
 
         <Route
