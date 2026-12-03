@@ -16,6 +16,8 @@ export interface AuthContextValue {
   loginAdmin: (input: AdminLoginInput) => Promise<void>;
   loginEmployee: (input: EmployeeLoginInput) => Promise<void>;
 
+  updateEmployee: (updates: Partial<EmployeeSession>) => void;
+
   selectOrganization: (organizationId: string) => void;
 
   logoutAdmin: () => void;

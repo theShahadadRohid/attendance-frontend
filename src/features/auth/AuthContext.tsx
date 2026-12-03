@@ -145,6 +145,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setAdmin(null);
   }, []);
 
+  const updateEmployee = useCallback((updates: Partial<EmployeeSession>) => {
+    setEmployee((currentEmployee) => {
+      if (!currentEmployee) return currentEmployee;
+
+      return {
+        ...currentEmployee,
+        ...updates,
+      };
+    });
+  }, []);
+
   const selectOrganization = useCallback((organizationId: string) => {
     setAdmin((currentAdmin) => {
       if (!currentAdmin) return currentAdmin;
@@ -184,6 +195,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isInitializing,
         loginAdmin,
         loginEmployee,
+        updateEmployee,
         selectOrganization,
         logoutAdmin,
         logoutEmployee,
