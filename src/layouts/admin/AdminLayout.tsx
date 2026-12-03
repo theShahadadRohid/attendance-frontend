@@ -6,7 +6,8 @@ import leadLogo from "../../assets/lead.png";
 
 import { LuCalendarDays, LuLayoutDashboard, LuMapPin } from "react-icons/lu";
 
-import { FaRegUser } from "react-icons/fa6";
+import { FaRegUser, FaUsers } from "react-icons/fa6";
+
 import { BiChevronRight, BiLogOut, BiMenu, BiX } from "react-icons/bi";
 
 import { TbCalendarClock, TbEyeCog } from "react-icons/tb";
@@ -31,6 +32,12 @@ const navigation = [
         path: "/admin/employees",
         icon: FaRegUser,
         permission: "employees.view",
+      },
+      {
+        name: "Members",
+        path: "/admin/members",
+        icon: FaUsers,
+        permission: "organization.members.view",
       },
       {
         name: "Locations",
