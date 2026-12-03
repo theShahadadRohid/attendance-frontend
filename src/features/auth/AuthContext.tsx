@@ -45,6 +45,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               if (cancelled) return;
 
               const session = data.data;
+
               const savedOrganizationId = localStorage.getItem(
                 ADMIN_ORGANIZATION_KEY,
               );
@@ -74,6 +75,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               });
             })
             .catch(() => {
+              if (cancelled) return;
+
               logoutAdminRequest();
               localStorage.removeItem(ADMIN_ORGANIZATION_KEY);
             }),
@@ -90,7 +93,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               }
             })
             .catch(() => {
-              logoutEmployeeRequest();
+              if (!cancelled) {
+                logoutEmployeeRequest();
+              }
             }),
         );
       }
