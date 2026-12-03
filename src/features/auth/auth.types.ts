@@ -21,11 +21,13 @@ export interface Admin {
   role: string;
 }
 
+export type OrganizationRole = "owner" | "admin" | "moderator";
+
 export interface AdminOrganizationContext {
   id: string;
   name: string;
   slug: string;
-  role: "owner" | "admin" | "moderator";
+  role: OrganizationRole;
   permissions: string[];
 }
 

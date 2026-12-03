@@ -1,5 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
-import { adminApi } from "../../../lib/api";
+
+import { adminApi, organizationApiPath } from "../../../lib/api";
+
 import type {
   ApiResponse,
   AttendanceRecordsData,
@@ -29,7 +31,7 @@ export function useAdminAttendanceRecords({
       }
 
       const response = await adminApi.get<ApiResponse<AttendanceRecordsData>>(
-        `/organizations/${organizationId}/attendance/records`,
+        organizationApiPath(organizationId, "attendance/records"),
         {
           params: {
             date,
