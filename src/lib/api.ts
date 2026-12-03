@@ -9,9 +9,6 @@ if (!API_BASE_URL) {
 function createApiClient(tokenKey: string) {
   const api = axios.create({
     baseURL: API_BASE_URL,
-    headers: {
-      "Content-Type": "application/json",
-    },
   });
 
   api.interceptors.request.use((config) => {

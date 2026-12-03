@@ -39,7 +39,11 @@ export async function uploadEmployeeProfilePhoto(
 
   const response = await employeeApi.post<
     ApiResponse<EmployeeProfilePhotoResponse>
-  >("/employee/profile/photo", formData);
+  >("/employee/profile/photo", formData, {
+    headers: {
+      "Content-Type": undefined,
+    },
+  });
 
   return response.data.data.profilePhoto!;
 }
