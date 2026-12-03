@@ -67,9 +67,24 @@ export default function EmployeeLayout() {
   const employeeInitial =
     employee?.fullName?.trim()?.charAt(0).toUpperCase() || "E";
 
+  const profilePhotoUrl = employee?.profilePhoto?.url;
+
+  const avatar = (
+    <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#F40026]/10 text-sm font-bold uppercase text-[#F40026]">
+      {profilePhotoUrl ? (
+        <img
+          src={profilePhotoUrl}
+          alt={`${employee?.fullName || "Employee"} profile`}
+          className="h-full w-full object-cover"
+        />
+      ) : (
+        employeeInitial
+      )}
+    </div>
+  );
+
   const sidebarContent = (
     <>
-      {/* Brand */}
       <div className="flex h-20 items-center gap-3 border-b border-white/10 px-6">
         <div className="flex h-10 w-10 items-center justify-center rounded-xl">
           <img src={leadLogo} alt="" />
@@ -83,7 +98,6 @@ export default function EmployeeLayout() {
         </div>
       </div>
 
-      {/* Desktop Navigation */}
       <div className="flex-1 overflow-y-auto px-4 py-6">
         {navigation.map((section) => (
           <div key={section.label} className="mb-7">
@@ -124,7 +138,6 @@ export default function EmployeeLayout() {
         ))}
       </div>
 
-      {/* Desktop Logout */}
       <div className="border-t border-white/10 p-4">
         <button
           type="button"
@@ -140,20 +153,17 @@ export default function EmployeeLayout() {
 
   return (
     <div className="min-h-screen bg-white">
-      {/* Desktop Sidebar */}
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col bg-[#030708] lg:flex">
         {sidebarContent}
       </aside>
 
-      {/* Main Area */}
       <div className="min-h-screen lg:pl-64">
-        {/* Topbar */}
         <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-slate-200 bg-white/95 px-4 backdrop-blur sm:px-6 lg:h-20 lg:px-8">
           <div className="flex items-center gap-2.5">
             <img
               src={leadLogo}
               alt="Lead Bangladesh"
-              className="h-10 w-10 -ml-1 shrink-0 rounded-lg object-contain"
+              className="-ml-1 h-10 w-10 shrink-0 rounded-lg object-contain"
             />
 
             <div>
@@ -164,7 +174,6 @@ export default function EmployeeLayout() {
             </div>
           </div>
 
-          {/* Desktop Employee Info */}
           <div className="hidden items-center gap-3 lg:flex">
             <div className="text-right">
               <p className="text-sm font-semibold text-[#030708]">
@@ -175,19 +184,15 @@ export default function EmployeeLayout() {
               </p>
             </div>
 
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#F40026]/10 text-sm font-bold uppercase text-[#F40026]">
-              {employeeInitial}
-            </div>
+            {avatar}
           </div>
         </header>
 
-        {/* Page Content */}
         <main className="min-h-[calc(100vh-4rem)] bg-white p-4 pb-28 sm:p-6 sm:pb-28 lg:min-h-[calc(100vh-5rem)] lg:p-8">
           <Outlet />
         </main>
       </div>
 
-      {/* Mobile Bottom Navigation */}
       <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-300 bg-[#F5F2EE]/90 px-2 pt-2 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
         <div className="mx-auto grid max-w-lg grid-cols-4">
           {mobileNavigation.map((item) => {
@@ -219,7 +224,6 @@ export default function EmployeeLayout() {
             );
           })}
 
-          {/* Profile Button */}
           <button
             type="button"
             onClick={() => setProfileOpen(true)}
@@ -227,27 +231,25 @@ export default function EmployeeLayout() {
             aria-expanded={profileOpen}
             className={[
               "flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1 text-[10px] font-semibold transition",
-              profileOpen
-                ? "text-[#F40026]"
-                : "text-slate-400 hover:text-[#030708]",
+              profileOpen ? "text-[#F40026]" : "text-slate-400",
             ].join(" ")}
           >
-            <span
-              className={[
-                "flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold uppercase transition",
-                profileOpen
-                  ? "bg-[#F40026] text-white"
-                  : "bg-slate-100 text-slate-600",
-              ].join(" ")}
-            >
-              {employeeInitial}
+            <span className="flex h-7 w-7 items-center justify-center overflow-hidden rounded-full bg-slate-100 text-xs font-bold text-slate-600">
+              {profilePhotoUrl ? (
+                <img
+                  src={profilePhotoUrl}
+                  alt=""
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                employeeInitial
+              )}
             </span>
             <span>Profile</span>
           </button>
         </div>
       </nav>
 
-      {/* Mobile Profile Backdrop */}
       {profileOpen && (
         <div className="fixed inset-0 z-50 lg:hidden">
           <button
@@ -257,7 +259,6 @@ export default function EmployeeLayout() {
             className="absolute inset-0 bg-black/40"
           />
 
-          {/* Profile Bottom Sheet */}
           <section
             role="dialog"
             aria-modal="true"
@@ -282,11 +283,8 @@ export default function EmployeeLayout() {
               </button>
             </div>
 
-            {/* Employee Information */}
             <div className="flex items-center gap-3 rounded-2xl bg-slate-50 p-4">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#F40026]/10 text-lg font-bold uppercase text-[#F40026]">
-                {employeeInitial}
-              </div>
+              {avatar}
 
               <div className="min-w-0">
                 <p className="truncate text-sm font-bold text-[#030708]">
@@ -298,7 +296,6 @@ export default function EmployeeLayout() {
               </div>
             </div>
 
-            {/* Profile Actions */}
             <div className="mt-4">
               <button
                 type="button"
