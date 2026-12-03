@@ -1,5 +1,5 @@
 import type {
-  OrganizationMemberFilters as Filters,
+  OrganizationMembershipFilters as Filters,
   OrganizationMemberRole,
   OrganizationMemberType,
   OrganizationMembershipStatus,
