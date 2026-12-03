@@ -23,7 +23,6 @@ import EmployeeManagementPage from "./features/employee/EmployeeManagementPage";
 import EmployeeDetailsPage from "./features/employee/EmployeeDetailsPage";
 
 import ScheduleManagementPage from "./features/schedule/ScheduleManagementPage";
-import PasswordResetRequestsPage from "./features/auth/PasswordResetRequestsPage";
 import AdminLocationsMap from "./features/locations/components/AdminLocationsMap";
 import PlatformLayout from "./layouts/platform/PlatformLayout";
 import { PlatformGuestRoute } from "./features/platform-auth/PlatformGuestRoute";
@@ -124,7 +123,6 @@ function App() {
       <Routes>
         <Route path="/" element={<Navigate to="/employee/login" replace />} />
 
-        {/* Existing guest routes */}
         <Route
           path="/admin/login"
           element={
@@ -143,12 +141,10 @@ function App() {
           }
         />
 
-        {/* Platform login */}
         <Route element={<PlatformGuestRoute />}>
           <Route path="/platform/login" element={<PlatformLoginPage />} />
         </Route>
 
-        {/* Protected platform routes */}
         <Route element={<PlatformRoute />}>
           <Route path="/platform" element={<PlatformLayout />}>
             <Route index element={<Navigate to="dashboard" replace />} />
@@ -178,7 +174,6 @@ function App() {
           </Route>
         </Route>
 
-        {/* Existing admin routes */}
         <Route
           path="/admin"
           element={
@@ -213,14 +208,8 @@ function App() {
           />
 
           <Route path="schedule" element={<ScheduleManagementPage />} />
-
-          <Route
-            path="password-resets"
-            element={<PasswordResetRequestsPage />}
-          />
         </Route>
 
-        {/* Existing employee routes */}
         <Route
           path="/employee"
           element={
@@ -241,14 +230,12 @@ function App() {
           />
         </Route>
 
-        {/* 404 */}
         <Route
           path="*"
           element={<PlaceholderPage title="404 - Page Not Found" />}
         />
       </Routes>
 
-      {/* Global PWA notification */}
       {(needRefresh || offlineReady) && (
         <div
           className="fixed inset-x-4 bottom-24 z-[100] sm:bottom-6 sm:left-auto sm:right-6 sm:w-[380px]"

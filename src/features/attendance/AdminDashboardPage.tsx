@@ -6,7 +6,8 @@ import { FiClock, FiRefreshCw } from "react-icons/fi";
 import { useContext, useState } from "react";
 import { AuthContext } from "../auth/auth.context";
 
-import { adminApi } from "../../lib/api";
+import { adminApi, organizationApiPath } from "../../lib/api";
+
 import { getErrorMessage } from "../../utils/getErrorMessage";
 
 import type { ApiResponse } from "./types/attendance.types";
@@ -38,7 +39,7 @@ export default function AdminDashboardPage() {
       }
 
       const response = await adminApi.get<ApiResponse<DashboardData>>(
-        `/organizations/${organizationId}/attendance/dashboard`,
+        organizationApiPath(organizationId, "attendance/dashboard"),
         { params: { date } },
       );
 
@@ -175,6 +176,7 @@ export default function AdminDashboardPage() {
                     <h3 className="text-base font-bold text-[#030708]">
                       Top 3 — Longest Time in Office
                     </h3>
+
                     <p className="mt-1 text-sm text-slate-500">
                       Based on completed, manual check-in and check-out times.
                     </p>

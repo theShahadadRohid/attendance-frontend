@@ -4,12 +4,7 @@ import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { useAuth } from "../../features/auth/useAuth";
 import leadLogo from "../../assets/lead.png";
 
-import {
-  LuCalendarDays,
-  LuKeyRound,
-  LuLayoutDashboard,
-  LuMapPin,
-} from "react-icons/lu";
+import { LuCalendarDays, LuLayoutDashboard, LuMapPin } from "react-icons/lu";
 
 import { FaRegUser } from "react-icons/fa6";
 import { BiChevronRight, BiLogOut, BiMenu, BiX } from "react-icons/bi";
@@ -66,12 +61,6 @@ const navigation = [
         icon: LuCalendarDays,
         permission: "schedules.view",
       },
-      {
-        name: "Password Requests",
-        path: "/admin/password-resets",
-        icon: LuKeyRound,
-        adminOnly: true,
-      },
     ],
   },
 ];
@@ -118,15 +107,7 @@ export default function AdminLayout() {
   const visibleNavigation = navigation
     .map((section) => ({
       ...section,
-      items: section.items.filter((item) => {
-        if ("adminOnly" in item && item.adminOnly) {
-          return isOwnerOrAdmin;
-        }
-
-        return hasPermission(
-          "permission" in item ? item.permission : undefined,
-        );
-      }),
+      items: section.items.filter((item) => hasPermission(item.permission)),
     }))
     .filter((section) => section.items.length > 0);
 

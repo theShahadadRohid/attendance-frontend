@@ -21,13 +21,14 @@ import {
   FiAlertCircle,
   FiCheckCircle,
   FiMapPin,
+  FiKey,
 } from "react-icons/fi";
 import axios from "axios";
 import {
   normalizeBangladeshPhone,
   toLocalPhoneNumber,
 } from "../../utils/phone";
-import { adminApi } from "../../lib/api";
+import { adminApi, organizationApiPath } from "../../lib/api";
 
 type EmploymentType = "office" | "remote";
 
@@ -138,6 +139,11 @@ export default function EmployeeDetailsPage() {
   const [form, setForm] = useState<UpdateEmployeeInput | null>(null);
   const [updateError, setUpdateError] = useState("");
 
+  const [temporaryPassword, setTemporaryPassword] = useState("");
+  const [confirmTemporaryPassword, setConfirmTemporaryPassword] = useState("");
+  const [resetPasswordError, setResetPasswordError] = useState("");
+  const [resetPasswordSuccess, setResetPasswordSuccess] = useState("");
+
   const {
     data: employee,
     isLoading,
@@ -152,7 +158,7 @@ export default function EmployeeDetailsPage() {
       }
 
       const response = await adminApi.get<EmployeeResponse>(
-        `/organizations/${organizationId}/employees/${employeeId}`,
+        organizationApiPath(organizationId, `employees/${employeeId}`),
       );
 
       return response.data.data.employee;
@@ -167,7 +173,7 @@ export default function EmployeeDetailsPage() {
       }
 
       const response = await adminApi.patch<EmployeeResponse>(
-        `/organizations/${organizationId}/employees/${employeeId}`,
+        organizationApiPath(organizationId, `employees/${employeeId}`),
         input,
       );
 
@@ -188,6 +194,40 @@ export default function EmployeeDetailsPage() {
     },
     onError: (error: unknown) => {
       setUpdateError(getErrorMessage(error));
+    },
+  });
+
+  const resetPasswordMutation = useMutation({
+    mutationFn: async (password: string) => {
+      if (!organizationId || !employeeId) {
+        throw new Error("Organization or employee not selected.");
+      }
+
+      await adminApi.post(
+        organizationApiPath(
+          organizationId,
+          `employees/${employeeId}/reset-password`,
+        ),
+        {
+          temporaryPassword: password,
+        },
+      );
+    },
+    onSuccess: async () => {
+      setTemporaryPassword("");
+      setConfirmTemporaryPassword("");
+      setResetPasswordError("");
+      setResetPasswordSuccess(
+        "Temporary password updated. The employee will need to change it after logging in.",
+      );
+
+      await queryClient.invalidateQueries({
+        queryKey: ["admin-employee", organizationId, employeeId],
+      });
+    },
+    onError: (error: unknown) => {
+      setResetPasswordSuccess("");
+      setResetPasswordError(getErrorMessage(error));
     },
   });
 
@@ -291,6 +331,27 @@ export default function EmployeeDetailsPage() {
     updateMutation.mutate(payload);
   }
 
+  function handleResetPassword(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    setResetPasswordError("");
+    setResetPasswordSuccess("");
+
+    if (temporaryPassword.length < 8 || temporaryPassword.length > 128) {
+      setResetPasswordError(
+        "Temporary password must be between 8 and 128 characters.",
+      );
+      return;
+    }
+
+    if (temporaryPassword !== confirmTemporaryPassword) {
+      setResetPasswordError("The passwords do not match.");
+      return;
+    }
+
+    resetPasswordMutation.mutate(temporaryPassword);
+  }
+
   function updateField<K extends keyof UpdateEmployeeInput>(
     field: K,
     value: UpdateEmployeeInput[K],
@@ -359,7 +420,6 @@ export default function EmployeeDetailsPage() {
 
   return (
     <div className="w-full space-y-4">
-      {/* Compact page heading */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <Link
@@ -397,7 +457,6 @@ export default function EmployeeDetailsPage() {
         </div>
       </div>
 
-      {/* Compact employee profile */}
       <section className="rounded-xl border border-slate-200 bg-white p-4">
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-[#030708] text-base font-bold text-white">
@@ -435,7 +494,108 @@ export default function EmployeeDetailsPage() {
         </div>
       </section>
 
-      {/* Edit form */}
+      {employee.hasAccount && (
+        <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+          <div className="border-b border-slate-200 px-4 py-3">
+            <h3 className="flex items-center gap-2 text-sm font-semibold text-[#030708]">
+              <FiKey size={16} />
+              Reset Employee Password
+            </h3>
+            <p className="mt-0.5 text-xs text-slate-500">
+              Set a temporary password for this employee. They must change it
+              after logging in.
+            </p>
+          </div>
+
+          <form onSubmit={handleResetPassword} className="space-y-3 p-4">
+            {resetPasswordError && (
+              <div
+                role="alert"
+                className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+              >
+                <FiAlertCircle className="mt-0.5 shrink-0" size={15} />
+                <p>{resetPasswordError}</p>
+              </div>
+            )}
+
+            {resetPasswordSuccess && (
+              <div
+                role="status"
+                className="flex items-start gap-2 rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-700"
+              >
+                <FiCheckCircle className="mt-0.5 shrink-0" size={15} />
+                <p>{resetPasswordSuccess}</p>
+              </div>
+            )}
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="block min-w-0">
+                <span className="mb-1.5 block text-xs font-medium text-slate-600">
+                  New Temporary Password
+                </span>
+                <input
+                  required
+                  type="password"
+                  autoComplete="new-password"
+                  minLength={8}
+                  maxLength={128}
+                  className={inputClassName}
+                  placeholder="At least 8 characters"
+                  value={temporaryPassword}
+                  onChange={(event) => {
+                    setTemporaryPassword(event.target.value);
+                    setResetPasswordError("");
+                    setResetPasswordSuccess("");
+                  }}
+                />
+              </label>
+
+              <label className="block min-w-0">
+                <span className="mb-1.5 block text-xs font-medium text-slate-600">
+                  Confirm Temporary Password
+                </span>
+                <input
+                  required
+                  type="password"
+                  autoComplete="new-password"
+                  minLength={8}
+                  maxLength={128}
+                  className={inputClassName}
+                  placeholder="Enter the password again"
+                  value={confirmTemporaryPassword}
+                  onChange={(event) => {
+                    setConfirmTemporaryPassword(event.target.value);
+                    setResetPasswordError("");
+                    setResetPasswordSuccess("");
+                  }}
+                />
+              </label>
+            </div>
+
+            <div className="flex justify-end">
+              <button
+                type="submit"
+                disabled={
+                  resetPasswordMutation.isPending ||
+                  !temporaryPassword ||
+                  !confirmTemporaryPassword
+                }
+                className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#F40026] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {resetPasswordMutation.isPending ? (
+                  <FiRefreshCw className="animate-spin" size={15} />
+                ) : (
+                  <FiKey size={15} />
+                )}
+                {resetPasswordMutation.isPending
+                  ? "Resetting..."
+                  : "Reset Password"}
+              </button>
+            </div>
+          </form>
+        </section>
+      )}
+
       {isEditing && form ? (
         <form
           onSubmit={handleSubmit}

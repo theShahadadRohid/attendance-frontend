@@ -1,6 +1,8 @@
 import { useContext, useState } from "react";
 import { AuthContext } from "../auth/auth.context";
+
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+
 import {
   FiAlertCircle,
   FiCalendar,
@@ -11,7 +13,7 @@ import {
   FiRefreshCw,
 } from "react-icons/fi";
 
-import { adminApi } from "../../lib/api";
+import { adminApi, organizationApiPath } from "../../lib/api";
 
 interface AttendanceEmployee {
   _id: string;
@@ -130,7 +132,7 @@ export default function AttendanceReviewsPage() {
       }
 
       const response = await adminApi.get<ReviewQueueResponse>(
-        `/organizations/${organizationId}/attendance/reviews`,
+        organizationApiPath(organizationId, "attendance/reviews"),
         {
           params: {
             ...(date && { date }),
@@ -151,7 +153,10 @@ export default function AttendanceReviewsPage() {
       }
 
       await adminApi.patch(
-        `/organizations/${organizationId}/attendance/${attendanceId}/review`,
+        organizationApiPath(
+          organizationId,
+          `attendance/${attendanceId}/review`,
+        ),
       );
     },
     onSuccess: () => {
