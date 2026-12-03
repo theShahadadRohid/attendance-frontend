@@ -35,3 +35,27 @@ export const employeeApi = createApiClient("attendance_employee_token");
 
 // Platform owner, admin and support authentication
 export const platformApi = createApiClient("attendance_platform_token");
+
+/**
+ * Builds an organization-scoped API path.
+ *
+ * Example:
+ * organizationApiPath("organizationId", "/employees")
+ * => "/organizations/organizationId/employees"
+ */
+export function organizationApiPath(
+  organizationId: string,
+  path: string,
+): string {
+  if (!organizationId.trim()) {
+    throw new Error("An active organization is required.");
+  }
+
+  const normalizedPath = path.replace(/^\/+/, "");
+
+  if (!normalizedPath) {
+    throw new Error("An organization API path is required.");
+  }
+
+  return `/organizations/${encodeURIComponent(organizationId)}/${normalizedPath}`;
+}
