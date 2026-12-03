@@ -11,8 +11,8 @@ import {
   FiRefreshCw,
   FiX,
 } from "react-icons/fi";
-
-import { adminApi } from "../../lib/api";
+import { adminApi, organizationApiPath } from "../../lib/api";
+import { useAuth } from "../auth/useAuth";
 
 interface Employee {
   _id: string;
@@ -293,6 +293,7 @@ function CorrectionForm({
 }
 
 export default function EmployeeAttendanceHistoryPage() {
+  const { activeOrganizationId } = useAuth();
   const { employeeId } = useParams<{ employeeId: string }>();
   const queryClient = useQueryClient();
 
@@ -302,11 +303,25 @@ export default function EmployeeAttendanceHistoryPage() {
   const [editingRecord, setEditingRecord] = useState<string | null>(null);
 
   const historyQuery = useQuery({
-    queryKey: ["admin-employee-attendance", employeeId, from, to, page],
-    enabled: Boolean(employeeId),
+    queryKey: [
+      "admin-employee-attendance",
+      activeOrganizationId,
+      employeeId,
+      from,
+      to,
+      page,
+    ],
+    enabled: Boolean(activeOrganizationId && employeeId),
     queryFn: async () => {
+      if (!activeOrganizationId || !employeeId) {
+        throw new Error("Organization or employee not selected.");
+      }
+
       const response = await adminApi.get<HistoryResponse>(
-        `/attendance/employees/${employeeId}/history`,
+        organizationApiPath(
+          activeOrganizationId,
+          `attendance/employees/${employeeId}/history`,
+        ),
         {
           params: {
             ...(from && { from }),
@@ -329,21 +344,35 @@ export default function EmployeeAttendanceHistoryPage() {
       attendanceId: string;
       input: CorrectionInput;
     }) => {
-      await adminApi.patch(`/attendance/${attendanceId}/correct`, input);
+      if (!activeOrganizationId) {
+        throw new Error("Organization not selected.");
+      }
+
+      await adminApi.patch(
+        organizationApiPath(
+          activeOrganizationId,
+          `attendance/${attendanceId}/correct`,
+        ),
+        input,
+      );
     },
     onSuccess: () => {
       setEditingRecord(null);
 
       void queryClient.invalidateQueries({
-        queryKey: ["admin-employee-attendance", employeeId],
+        queryKey: [
+          "admin-employee-attendance",
+          activeOrganizationId,
+          employeeId,
+        ],
       });
 
       void queryClient.invalidateQueries({
-        queryKey: ["admin-attendance"],
+        queryKey: ["admin-attendance", activeOrganizationId],
       });
 
       void queryClient.invalidateQueries({
-        queryKey: ["admin-dashboard"],
+        queryKey: ["admin-dashboard", activeOrganizationId],
       });
     },
   });
@@ -360,6 +389,14 @@ export default function EmployeeAttendanceHistoryPage() {
   function handleToChange(value: string) {
     setTo(value);
     setPage(1);
+  }
+
+  if (!activeOrganizationId) {
+    return (
+      <div className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">
+        Select an organization to view attendance history.
+      </div>
+    );
   }
 
   if (!employeeId) {
@@ -524,8 +561,10 @@ export default function EmployeeAttendanceHistoryPage() {
           </section>
 
           {/* Attendance records */}
+
+          {/* Attendance records */}
           <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-            <div className="flex items-center justify-between border-b border-slate-200 px-3.5 py-3 sm:px-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3.5">
               <div>
                 <h2 className="text-sm font-semibold text-[#030708]">
                   Attendance records
@@ -539,18 +578,18 @@ export default function EmployeeAttendanceHistoryPage() {
                 type="button"
                 onClick={() => void historyQuery.refetch()}
                 disabled={historyQuery.isFetching}
-                className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-[#F40026] disabled:opacity-50"
-                title="Refresh"
+                className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:border-[#F40026] hover:text-[#F40026] disabled:opacity-50"
               >
                 <FiRefreshCw
-                  size={16}
+                  size={14}
                   className={historyQuery.isFetching ? "animate-spin" : ""}
                 />
+                Refresh
               </button>
             </div>
 
             {records.length === 0 ? (
-              <div className="px-4 py-10 text-center">
+              <div className="px-4 py-14 text-center">
                 <FiClock className="mx-auto mb-2 text-2xl text-slate-300" />
                 <p className="text-sm font-semibold text-slate-700">
                   No attendance records found
@@ -560,158 +599,213 @@ export default function EmployeeAttendanceHistoryPage() {
                 </p>
               </div>
             ) : (
-              <div className="divide-y divide-slate-100">
-                {records.map((record) => (
-                  <div key={record._id}>
-                    <div className="flex flex-col gap-3 p-3.5 sm:flex-row sm:items-start sm:justify-between sm:px-4">
-                      <div className="min-w-0 flex-1">
-                        {/* Date and status */}
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <p className="mr-1 text-sm font-semibold text-[#030708]">
-                            {formatDate(record.date)}
-                          </p>
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[900px] border-collapse text-left">
+                  <thead>
+                    <tr className="border-b border-slate-200 bg-slate-50">
+                      <th className="whitespace-nowrap px-4 py-3 text-xs font-semibold text-slate-500">
+                        Date
+                      </th>
+                      <th className="whitespace-nowrap px-4 py-3 text-xs font-semibold text-slate-500">
+                        Status
+                      </th>
+                      <th className="whitespace-nowrap px-4 py-3 text-xs font-semibold text-slate-500">
+                        Check-in
+                      </th>
+                      <th className="whitespace-nowrap px-4 py-3 text-xs font-semibold text-slate-500">
+                        Check-out
+                      </th>
+                      <th className="whitespace-nowrap px-4 py-3 text-xs font-semibold text-slate-500">
+                        Notes
+                      </th>
+                      <th className="whitespace-nowrap px-4 py-3 text-right text-xs font-semibold text-slate-500">
+                        Action
+                      </th>
+                    </tr>
+                  </thead>
 
-                          <StatusBadge status={record.status} />
+                  <tbody className="divide-y divide-slate-100">
+                    {records.map((record) => (
+                      <>
+                        <tr
+                          key={record._id}
+                          className={`transition hover:bg-slate-50/70 ${
+                            editingRecord === record._id ? "bg-red-50/30" : ""
+                          }`}
+                        >
+                          <td className="whitespace-nowrap px-4 py-3.5">
+                            <p className="text-sm font-semibold text-[#030708]">
+                              {formatDate(record.date)}
+                            </p>
+                            {record.isAutoCheckout && (
+                              <span className="mt-1 inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600">
+                                Auto checkout
+                              </span>
+                            )}
+                          </td>
 
-                          {record.needsReview && (
-                            <span className="rounded-full bg-red-50 px-2 py-0.5 text-xs font-semibold text-[#F40026]">
-                              Needs review
-                            </span>
-                          )}
+                          <td className="whitespace-nowrap px-4 py-3.5">
+                            <div className="flex flex-col items-start gap-1.5">
+                              <StatusBadge status={record.status} />
+                              {record.needsReview && (
+                                <span className="inline-flex rounded-full bg-red-50 px-2 py-0.5 text-[10px] font-semibold text-[#F40026]">
+                                  Needs review
+                                </span>
+                              )}
+                            </div>
+                          </td>
 
-                          {record.isAutoCheckout && (
-                            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">
-                              Auto checkout
-                            </span>
-                          )}
-                        </div>
-
-                        {/* Check-in and check-out */}
-                        <div className="mt-3 grid grid-cols-2 gap-4 sm:max-w-sm">
-                          <div>
-                            <p className="text-xs text-slate-500">Check-in</p>
-                            <p className="mt-0.5 text-sm font-semibold text-[#030708]">
+                          <td className="whitespace-nowrap px-4 py-3.5">
+                            <p className="text-sm font-semibold tabular-nums text-[#030708]">
                               {formatTime(record.checkInAt, record.timeZone)}
                             </p>
                             {record.checkInStatus && (
-                              <p className="mt-0.5 text-xs capitalize text-slate-500">
+                              <p
+                                className={`mt-1 text-xs capitalize ${
+                                  record.checkInStatus === "late_red"
+                                    ? "font-semibold text-[#F40026]"
+                                    : record.checkInStatus === "late_yellow"
+                                      ? "text-amber-600"
+                                      : "text-slate-500"
+                                }`}
+                              >
                                 {record.checkInStatus.replaceAll("_", " ")}
                               </p>
                             )}
-                          </div>
+                          </td>
 
-                          <div>
-                            <p className="text-xs text-slate-500">Check-out</p>
-                            <p className="mt-0.5 text-sm font-semibold text-[#030708]">
+                          <td className="whitespace-nowrap px-4 py-3.5">
+                            <p className="text-sm font-semibold tabular-nums text-[#030708]">
                               {formatTime(record.checkOutAt, record.timeZone)}
                             </p>
                             {record.checkOutStatus && (
-                              <p className="mt-0.5 text-xs capitalize text-slate-500">
+                              <p
+                                className={`mt-1 text-xs capitalize ${
+                                  record.checkOutStatus === "early"
+                                    ? "text-amber-600"
+                                    : "text-slate-500"
+                                }`}
+                              >
                                 {record.checkOutStatus}
                               </p>
                             )}
-                          </div>
-                        </div>
+                          </td>
 
-                        {/* Additional attendance information */}
-                        {(record.checkInReason ||
-                          record.checkOutNote ||
-                          record.correctionReason ||
-                          record.reviewReason) && (
-                          <div className="mt-3 space-y-1 border-t border-slate-100 pt-2.5">
-                            {record.checkInReason && (
-                              <p className="break-words text-xs text-slate-600">
-                                <span className="font-semibold text-slate-700">
-                                  Check-in reason:
-                                </span>{" "}
-                                {record.checkInReason}
-                              </p>
-                            )}
-
-                            {record.checkOutNote && (
-                              <p className="break-words text-xs text-slate-600">
-                                <span className="font-semibold text-slate-700">
-                                  Checkout note:
-                                </span>{" "}
-                                {record.checkOutNote}
-                              </p>
-                            )}
-
-                            {record.correctionReason && (
-                              <p className="break-words text-xs text-slate-600">
-                                <span className="font-semibold text-slate-700">
-                                  Correction reason:
-                                </span>{" "}
-                                {record.correctionReason}
-                              </p>
-                            )}
-
-                            {record.reviewReason && (
-                              <p className="break-words text-xs text-[#F40026]">
-                                <span className="font-semibold">
-                                  Review reason:
-                                </span>{" "}
+                          <td className="max-w-[230px] px-4 py-3.5">
+                            {record.reviewReason ? (
+                              <p
+                                className="truncate text-xs text-[#F40026]"
+                                title={record.reviewReason}
+                              >
                                 {record.reviewReason}
                               </p>
+                            ) : record.correctionReason ? (
+                              <p
+                                className="truncate text-xs text-slate-600"
+                                title={record.correctionReason}
+                              >
+                                Corrected: {record.correctionReason}
+                              </p>
+                            ) : record.checkInReason ? (
+                              <p
+                                className="truncate text-xs text-slate-600"
+                                title={record.checkInReason}
+                              >
+                                {record.checkInReason}
+                              </p>
+                            ) : record.checkOutNote ? (
+                              <p
+                                className="truncate text-xs text-slate-600"
+                                title={record.checkOutNote}
+                              >
+                                {record.checkOutNote}
+                              </p>
+                            ) : (
+                              <span className="text-xs text-slate-400">—</span>
                             )}
-                          </div>
-                        )}
-                      </div>
 
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEditingRecord(
-                            editingRecord === record._id ? null : record._id,
-                          );
-                          correctionMutation.reset();
-                        }}
-                        className={`inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition ${
-                          editingRecord === record._id
-                            ? "border-red-200 bg-red-50 text-[#F40026]"
-                            : "border-slate-200 bg-white text-slate-700 hover:border-[#F40026] hover:text-[#F40026]"
-                        }`}
-                      >
-                        {editingRecord === record._id ? (
-                          <FiX size={14} />
-                        ) : (
-                          <FiEdit2 size={14} />
-                        )}
-                        {editingRecord === record._id ? "Close" : "Correct"}
-                      </button>
-                    </div>
+                            {(record.checkInReason || record.checkOutNote) &&
+                              (record.reviewReason ||
+                                record.correctionReason) && (
+                                <p className="mt-1 text-[10px] text-slate-400">
+                                  Additional notes available
+                                </p>
+                              )}
+                          </td>
 
-                    {editingRecord === record._id && (
-                      <CorrectionForm
-                        record={record}
-                        isPending={correctionMutation.isPending}
-                        error={
-                          correctionMutation.isError
-                            ? getErrorMessage(correctionMutation.error)
-                            : null
-                        }
-                        onClose={() => {
-                          setEditingRecord(null);
-                          correctionMutation.reset();
-                        }}
-                        onSubmit={(input) => {
-                          correctionMutation.mutate({
-                            attendanceId: record._id,
-                            input,
-                          });
-                        }}
-                      />
-                    )}
-                  </div>
-                ))}
+                          <td className="whitespace-nowrap px-4 py-3.5 text-right">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingRecord(
+                                  editingRecord === record._id
+                                    ? null
+                                    : record._id,
+                                );
+                                correctionMutation.reset();
+                              }}
+                              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition ${
+                                editingRecord === record._id
+                                  ? "border-red-200 bg-red-50 text-[#F40026]"
+                                  : "border-slate-200 bg-white text-slate-600 hover:border-[#F40026] hover:text-[#F40026]"
+                              }`}
+                            >
+                              {editingRecord === record._id ? (
+                                <FiX size={13} />
+                              ) : (
+                                <FiEdit2 size={13} />
+                              )}
+                              {editingRecord === record._id
+                                ? "Close"
+                                : "Correct"}
+                            </button>
+                          </td>
+                        </tr>
+
+                        {editingRecord === record._id && (
+                          <tr key={`${record._id}-correction`}>
+                            <td colSpan={6} className="p-0">
+                              <CorrectionForm
+                                record={record}
+                                isPending={correctionMutation.isPending}
+                                error={
+                                  correctionMutation.isError
+                                    ? getErrorMessage(correctionMutation.error)
+                                    : null
+                                }
+                                onClose={() => {
+                                  setEditingRecord(null);
+                                  correctionMutation.reset();
+                                }}
+                                onSubmit={(input) => {
+                                  correctionMutation.mutate({
+                                    attendanceId: record._id,
+                                    input,
+                                  });
+                                }}
+                              />
+                            </td>
+                          </tr>
+                        )}
+                      </>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             )}
 
             {/* Pagination */}
             {pagination && pagination.totalPages > 0 && (
-              <div className="flex flex-col gap-2 border-t border-slate-200 px-3.5 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-4">
+              <div className="flex flex-col gap-3 border-t border-slate-200 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
                 <p className="text-xs text-slate-500">
-                  Page {pagination.page} of {pagination.totalPages}
+                  Showing page{" "}
+                  <span className="font-semibold text-slate-700">
+                    {pagination.page}
+                  </span>{" "}
+                  of{" "}
+                  <span className="font-semibold text-slate-700">
+                    {pagination.totalPages}
+                  </span>
                   {" · "}
                   {pagination.totalRecords} records
                 </p>
@@ -721,7 +815,7 @@ export default function EmployeeAttendanceHistoryPage() {
                     type="button"
                     disabled={page <= 1 || historyQuery.isFetching}
                     onClick={() => setPage((current) => current - 1)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     <FiChevronLeft size={14} />
                     Previous
@@ -733,7 +827,7 @@ export default function EmployeeAttendanceHistoryPage() {
                       page >= pagination.totalPages || historyQuery.isFetching
                     }
                     onClick={() => setPage((current) => current + 1)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     Next
                     <FiChevronRight size={14} />
