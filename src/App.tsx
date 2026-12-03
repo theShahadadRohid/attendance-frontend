@@ -35,6 +35,7 @@ import CreatePlatformUserPage from "./features/platform/users/CreatePlatformUser
 import PlatformUserDetailsPage from "./features/platform/users/PlatformUserDetailsPage";
 import PlatformAccountPage from "./features/platform/account/PlatformAccountPage";
 import OrganizationMembersPage from "./features/organization/pages/OrganizationMembersPage";
+import MyAccountPage from "./features/account/pages/MyAccountPage";
 
 function PlaceholderPage({ title }: { title: string }) {
   return (
@@ -186,6 +187,8 @@ function App() {
           <Route index element={<Navigate to="dashboard" replace />} />
 
           <Route path="dashboard" element={<AdminDashboardPage />} />
+
+          <Route path="account" element={<MyAccountPage />} />
 
           <Route path="employees" element={<EmployeeManagementPage />} />
 

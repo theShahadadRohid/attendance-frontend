@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 
 import { useAuth } from "../../features/auth/useAuth";
+import { useMyAccountProfile } from "../../features/account/hooks/useMyAccountProfile";
 import leadLogo from "../../assets/lead.png";
 
 import { LuCalendarDays, LuLayoutDashboard, LuMapPin } from "react-icons/lu";
@@ -88,9 +89,14 @@ export default function AdminLayout() {
   const { admin, logoutAdmin, activeOrganizationId, selectOrganization } =
     useAuth();
 
+  const { data: accountProfile } = useMyAccountProfile();
+
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const isAccountPage = location.pathname === "/admin/account";
 
   const activeOrganization =
     admin?.organizations.find(
@@ -140,7 +146,10 @@ export default function AdminLayout() {
     navigate("/admin/dashboard", { replace: true });
   }
 
-  const adminInitial = admin?.fullName?.trim()?.charAt(0).toUpperCase() || "A";
+  const displayedName =
+    accountProfile?.fullName || admin?.fullName || "Administrator";
+
+  const adminInitial = displayedName.trim().charAt(0).toUpperCase() || "A";
 
   const sidebarContent = (
     <>
@@ -210,6 +219,37 @@ export default function AdminLayout() {
             Select an organization to access its workspace.
           </p>
         )}
+
+        <div className="mb-7">
+          <p className="mb-3 px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">
+            Personal
+          </p>
+
+          <nav className="space-y-1">
+            <NavLink
+              to="/admin/account"
+              onClick={closeMobileMenu}
+              className={({ isActive }) =>
+                [
+                  "group relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] font-medium transition-colors duration-150",
+                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F40026] focus-visible:ring-offset-2 focus-visible:ring-offset-[#030708]",
+                  isActive
+                    ? "bg-[#F40026] text-white"
+                    : "text-slate-400 hover:bg-white/[0.06] hover:text-white",
+                ].join(" ")
+              }
+            >
+              <FaRegUser size={18} className="shrink-0" />
+
+              <span className="min-w-0 flex-1">My Account</span>
+
+              <BiChevronRight
+                size={16}
+                className="shrink-0 opacity-0 transition group-hover:opacity-60"
+              />
+            </NavLink>
+          </nav>
+        </div>
       </div>
 
       <div className="shrink-0 border-t border-white/10 p-3">
@@ -307,7 +347,7 @@ export default function AdminLayout() {
 
             <div className="hidden text-right sm:block">
               <p className="text-[13px] font-semibold text-[#030708]">
-                {admin?.fullName || "Administrator"}
+                {displayedName}
               </p>
 
               <p className="mt-0.5 text-[11px] capitalize text-slate-500">
@@ -322,7 +362,7 @@ export default function AdminLayout() {
         </header>
 
         <main className="min-h-[calc(100vh-72px)] w-full p-4 sm:p-6 lg:p-8">
-          {!activeOrganization ? (
+          {!activeOrganization && !isAccountPage ? (
             <div className="mx-auto mt-12 max-w-lg rounded-xl border border-slate-200 bg-white p-8 text-center shadow-sm">
               <h2 className="text-lg font-bold text-[#030708]">
                 Select an organization
