@@ -110,6 +110,8 @@ function App() {
     needRefresh: [needRefresh, setNeedRefresh],
     updateServiceWorker,
   } = useRegisterSW({
+    immediate: true,
+
     onRegisterError(error) {
       console.error("Service worker registration failed:", error);
     },
