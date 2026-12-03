@@ -43,13 +43,19 @@ export interface EmployeeAttendanceLocation extends HomeLocation {
 
 export type EmploymentType = "office" | "remote";
 
+export interface EmployeeProfilePhoto {
+  url: string;
+}
+
 export interface Employee {
   id: string;
   employeeCode: string;
   fullName: string;
+  nickname?: string | null;
   designation: string;
   phoneNumber: string;
   officialEmail: string;
+  profilePhoto?: EmployeeProfilePhoto | null;
   attendanceLocation?: EmployeeAttendanceLocation | null;
   employmentType: EmploymentType;
   homeLocation?: HomeLocation;
