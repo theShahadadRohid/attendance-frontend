@@ -38,6 +38,10 @@ export interface AttendanceEmployee {
   _id: string;
   employeeCode: string;
   fullName: string;
+  nickname?: string | null;
+  profilePhoto?: {
+    url: string;
+  } | null;
   phoneNumber: string;
   employmentType?: string;
   department?: string;

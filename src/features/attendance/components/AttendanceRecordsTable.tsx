@@ -36,6 +36,15 @@ function formatDuration(start?: string, end?: string): string {
   return `${totalSeconds}s`;
 }
 
+function getEmployeeInitials(name: string): string {
+  return name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part.charAt(0).toUpperCase())
+    .join("");
+}
+
 function TypeBadge({
   label,
   variant,
@@ -176,13 +185,28 @@ export function AttendanceRecordsTable({
                 <td className="px-5 py-4 sm:px-6">
                   {employee ? (
                     <div className="flex items-center gap-2">
-                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-bold uppercase text-slate-600">
-                        {employee.fullName.charAt(0)}
+                      <div className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-slate-100 text-xs font-bold uppercase text-slate-600">
+                        <span>
+                          {getEmployeeInitials(
+                            employee.nickname?.trim() || employee.fullName,
+                          )}
+                        </span>
+
+                        {employee.profilePhoto?.url && (
+                          <img
+                            src={employee.profilePhoto.url}
+                            alt={`${employee.fullName} profile`}
+                            className="absolute inset-0 h-full w-full rounded-full object-cover"
+                            onError={(event) => {
+                              event.currentTarget.style.display = "none";
+                            }}
+                          />
+                        )}
                       </div>
 
                       <div className="min-w-0">
                         <p className="truncate font-semibold text-[#030708]">
-                          {employee.fullName.trim().split(/\s+/)[0]}
+                          {employee.nickname?.trim() || employee.fullName}
                         </p>
 
                         <p className="mt-1 truncate text-xs text-slate-500">

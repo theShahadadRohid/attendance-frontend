@@ -13,6 +13,11 @@ import {
 import { adminApi, organizationApiPath } from "../../lib/api";
 import { useAuth } from "../auth/useAuth";
 
+interface CheckoutPolicy {
+  earlyCheckoutBefore: string;
+  normalCheckoutUntil: string;
+}
+
 interface CompanySchedule {
   timeZone: string;
   workingDays: number[];
@@ -24,9 +29,8 @@ interface CompanySchedule {
     lateReasonRequired: boolean;
   };
   checkOut: {
-    earlyCheckoutBefore: string;
-    normalCheckoutUntil: string;
-    noteRequiredAfter: string;
+    intern: CheckoutPolicy;
+    normalEmployee: CheckoutPolicy;
     latestCheckoutTime: string;
     autoCheckoutEnabled: boolean;
     autoCheckoutTime: string;
@@ -287,12 +291,26 @@ export default function ScheduleManagementPage() {
           redLateFrom: toHHmm(input.checkIn.redLateFrom),
         },
         checkOut: {
-          ...input.checkOut,
-          earlyCheckoutBefore: toHHmm(input.checkOut.earlyCheckoutBefore),
-          normalCheckoutUntil: toHHmm(input.checkOut.normalCheckoutUntil),
-          noteRequiredAfter: toHHmm(input.checkOut.noteRequiredAfter),
+          intern: {
+            earlyCheckoutBefore: toHHmm(
+              input.checkOut.intern.earlyCheckoutBefore,
+            ),
+            normalCheckoutUntil: toHHmm(
+              input.checkOut.intern.normalCheckoutUntil,
+            ),
+          },
+          normalEmployee: {
+            earlyCheckoutBefore: toHHmm(
+              input.checkOut.normalEmployee.earlyCheckoutBefore,
+            ),
+            normalCheckoutUntil: toHHmm(
+              input.checkOut.normalEmployee.normalCheckoutUntil,
+            ),
+          },
           latestCheckoutTime: toHHmm(input.checkOut.latestCheckoutTime),
+          autoCheckoutEnabled: input.checkOut.autoCheckoutEnabled,
           autoCheckoutTime: toHHmm(input.checkOut.autoCheckoutTime),
+          flagAutoCheckoutForReview: input.checkOut.flagAutoCheckoutForReview,
         },
         absence: {
           ...input.absence,
@@ -453,15 +471,42 @@ export default function ScheduleManagementPage() {
     );
   }
 
+  function updateCheckoutPolicy(
+    policy: keyof Pick<
+      CompanySchedule["checkOut"],
+      "intern" | "normalEmployee"
+    >,
+    field: keyof CheckoutPolicy,
+    value: string,
+  ) {
+    setScheduleForm((current) =>
+      current
+        ? {
+            ...current,
+            checkOut: {
+              ...current.checkOut,
+              [policy]: {
+                ...current.checkOut[policy],
+                [field]: value,
+              },
+            },
+          }
+        : current,
+    );
+  }
+
   function updateCheckOut(
-    field: keyof CompanySchedule["checkOut"],
+    field: keyof Omit<CompanySchedule["checkOut"], "intern" | "normalEmployee">,
     value: string | boolean,
   ) {
     setScheduleForm((current) =>
       current
         ? {
             ...current,
-            checkOut: { ...current.checkOut, [field]: value },
+            checkOut: {
+              ...current.checkOut,
+              [field]: value,
+            },
           }
         : current,
     );
@@ -957,65 +1002,135 @@ export default function ScheduleManagementPage() {
         </div>
 
         {/* BOTTOM LEFT: CHECK-OUT */}
+        {/* BOTTOM LEFT: CHECK-OUT */}
         <div className="min-w-0 xl:col-span-8 xl:col-start-1">
           <Section
             title="Check-out Rules"
-            description="Configure checkout thresholds and automatic checkout behavior."
+            description="Configure designation-based checkout policies and automatic checkout."
           >
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              <TimeField
-                label="Early Checkout Before"
-                value={scheduleForm.checkOut.earlyCheckoutBefore}
-                onChange={(value) =>
-                  updateCheckOut("earlyCheckoutBefore", value)
-                }
-              />
+            <div className="space-y-5">
+              {/* INTERN POLICY */}
+              <div className="rounded-lg border border-slate-200 p-4">
+                <div className="mb-3">
+                  <h3 className="text-sm font-bold text-[#030708]">Intern</h3>
+                  <p className="mt-1 text-xs text-slate-500">
+                    Expected checkout: 5:00 PM. Late checkout starts after the
+                    normal checkout window.
+                  </p>
+                </div>
 
-              <TimeField
-                label="Normal Checkout Until"
-                value={scheduleForm.checkOut.normalCheckoutUntil}
-                onChange={(value) =>
-                  updateCheckOut("normalCheckoutUntil", value)
-                }
-              />
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <TimeField
+                    label="Early Checkout Before"
+                    value={scheduleForm.checkOut.intern.earlyCheckoutBefore}
+                    onChange={(value) =>
+                      updateCheckoutPolicy(
+                        "intern",
+                        "earlyCheckoutBefore",
+                        value,
+                      )
+                    }
+                  />
 
-              <TimeField
-                label="Note Required After"
-                value={scheduleForm.checkOut.noteRequiredAfter}
-                onChange={(value) => updateCheckOut("noteRequiredAfter", value)}
-              />
+                  <TimeField
+                    label="Normal Checkout Until"
+                    value={scheduleForm.checkOut.intern.normalCheckoutUntil}
+                    onChange={(value) =>
+                      updateCheckoutPolicy(
+                        "intern",
+                        "normalCheckoutUntil",
+                        value,
+                      )
+                    }
+                  />
+                </div>
+              </div>
 
-              <TimeField
-                label="Latest Checkout Time"
-                value={scheduleForm.checkOut.latestCheckoutTime}
-                onChange={(value) =>
-                  updateCheckOut("latestCheckoutTime", value)
-                }
-              />
+              {/* NORMAL EMPLOYEE POLICY */}
+              <div className="rounded-lg border border-slate-200 p-4">
+                <div className="mb-3">
+                  <h3 className="text-sm font-bold text-[#030708]">
+                    Normal Employee
+                  </h3>
+                  <p className="mt-1 text-xs text-slate-500">
+                    Expected checkout: 6:30 PM. Late checkout starts after the
+                    normal checkout window.
+                  </p>
+                </div>
 
-              <TimeField
-                label="Automatic Checkout Time"
-                value={scheduleForm.checkOut.autoCheckoutTime}
-                onChange={(value) => updateCheckOut("autoCheckoutTime", value)}
-              />
-            </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <TimeField
+                    label="Early Checkout Before"
+                    value={
+                      scheduleForm.checkOut.normalEmployee.earlyCheckoutBefore
+                    }
+                    onChange={(value) =>
+                      updateCheckoutPolicy(
+                        "normalEmployee",
+                        "earlyCheckoutBefore",
+                        value,
+                      )
+                    }
+                  />
 
-            <div className="mt-4 space-y-2 border-t border-slate-100 pt-3">
-              <Toggle
-                label="Enable automatic checkout"
-                checked={scheduleForm.checkOut.autoCheckoutEnabled}
-                onChange={(value) =>
-                  updateCheckOut("autoCheckoutEnabled", value)
-                }
-              />
+                  <TimeField
+                    label="Normal Checkout Until"
+                    value={
+                      scheduleForm.checkOut.normalEmployee.normalCheckoutUntil
+                    }
+                    onChange={(value) =>
+                      updateCheckoutPolicy(
+                        "normalEmployee",
+                        "normalCheckoutUntil",
+                        value,
+                      )
+                    }
+                  />
+                </div>
+              </div>
 
-              <Toggle
-                label="Flag automatic checkouts for admin review"
-                checked={scheduleForm.checkOut.flagAutoCheckoutForReview}
-                onChange={(value) =>
-                  updateCheckOut("flagAutoCheckoutForReview", value)
-                }
-              />
+              {/* SHARED CHECKOUT SETTINGS */}
+              <div className="border-t border-slate-100 pt-4">
+                <h3 className="mb-3 text-sm font-bold text-[#030708]">
+                  Shared Checkout Settings
+                </h3>
+
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  <TimeField
+                    label="Latest Checkout Time"
+                    value={scheduleForm.checkOut.latestCheckoutTime}
+                    onChange={(value) =>
+                      updateCheckOut("latestCheckoutTime", value)
+                    }
+                  />
+
+                  <TimeField
+                    label="Automatic Checkout Time"
+                    value={scheduleForm.checkOut.autoCheckoutTime}
+                    onChange={(value) =>
+                      updateCheckOut("autoCheckoutTime", value)
+                    }
+                  />
+                </div>
+
+                <div className="mt-4 space-y-2">
+                  <Toggle
+                    label="Enable automatic checkout"
+                    checked={scheduleForm.checkOut.autoCheckoutEnabled}
+                    onChange={(value) =>
+                      updateCheckOut("autoCheckoutEnabled", value)
+                    }
+                  />
+
+                  <Toggle
+                    label="Flag automatic checkouts for admin review"
+                    checked={scheduleForm.checkOut.flagAutoCheckoutForReview}
+                    onChange={(value) =>
+                      updateCheckOut("flagAutoCheckoutForReview", value)
+                    }
+                  />
+                </div>
+              </div>
             </div>
           </Section>
         </div>

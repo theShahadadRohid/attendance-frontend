@@ -27,6 +27,10 @@ interface Employee {
   _id: string;
   employeeCode: string;
   fullName: string;
+  nickname?: string | null;
+  profilePhoto?: {
+    url: string;
+  } | null;
   designation: string;
   officialEmail: string;
   phoneNumber: string;
@@ -215,6 +219,7 @@ export default function EmployeeManagementPage() {
 
     return [
       employee.fullName,
+      employee.nickname ?? "",
       employee.employeeCode,
       employee.designation,
       employee.officialEmail,
@@ -771,15 +776,31 @@ export default function EmployeeManagementPage() {
                     >
                       <td className="px-5 py-4">
                         <div className="flex items-center gap-3">
-                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#030708] text-xs font-bold text-white">
-                            {getInitials(employee.fullName)}
+                          <div className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#030708] text-xs font-bold text-white">
+                            <span>
+                              {getInitials(
+                                employee.nickname?.trim() || employee.fullName,
+                              )}
+                            </span>
+
+                            {employee.profilePhoto?.url && (
+                              <img
+                                src={employee.profilePhoto.url}
+                                alt={`${employee.fullName} profile`}
+                                className="absolute inset-0 h-full w-full rounded-full object-cover"
+                                onError={(event) => {
+                                  event.currentTarget.style.display = "none";
+                                }}
+                              />
+                            )}
                           </div>
 
-                          <div>
-                            <p className="text-sm font-semibold text-[#030708]">
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-semibold text-[#030708]">
                               {employee.fullName}
                             </p>
-                            <p className="mt-1 text-xs text-slate-500">
+
+                            <p className="mt-1 truncate text-xs text-slate-500">
                               {employee.employeeCode} · {employee.designation}
                             </p>
                           </div>
